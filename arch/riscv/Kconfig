@@ -1234,6 +1234,7 @@ config RISCV_USER_CFI
 	depends on 64BIT && MMU && \
 		$(cc-option,-mabi=lp64 -march=rv64ima_zicfiss_zicfilp -fcf-protection=full)
 	depends on RISCV_ALTERNATIVE
+	depends on !RISCV_CHERI
 	select RISCV_SBI
 	select ARCH_HAS_USER_SHADOW_STACK
 	select ARCH_USES_HIGH_VMA_FLAGS
@@ -1372,10 +1373,10 @@ config RISCV_ISA_FALLBACK
 	  "riscv,isa-extensions".
 
 config CC_HAS_RISCV_CHERI
-	def_bool $(cc-option,-march=rv64imafdc_zcherihybrid -mabi=l64pc128d)
+	def_bool $(cc-option,-march=rv64ymafdc_zyhybrid -mabi=l64pc128d)
 
 config CC_HAS_RISCV_CHERI_ZCHERILEVELS
-	def_bool $(cc-option,-march=rv64imafdc_zcherilevels -mabi=l64pc128d)
+	def_bool $(cc-option,-march=rv64ymafdc_zylg -mabi=l64pc128d)
 
 config RISCV_CHERI
 	bool "RISCV CHERI capability support"
