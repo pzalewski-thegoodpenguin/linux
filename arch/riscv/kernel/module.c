@@ -18,17 +18,12 @@
 
 bool module_elf_check_arch(Elf_Ehdr *hdr)
 {
-	bool res = true;
-
-#ifdef CONFIG_CHERI_PURECAP_UABI
-	res &= !!(hdr->e_flags & EF_RISCV_CHERIABI);
-#endif
-
 #ifdef CONFIG_CHERI_KERNEL
-	res &= !!(hdr->e_flags & EF_RISCV_CAP_MODE);
+	return elf_is_purecap(hdr);
+#else
+	return elf_is_non_purecap(hdr);
 #endif
 
-	return res;
 }
 
 struct used_bucket {

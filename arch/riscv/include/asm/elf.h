@@ -34,9 +34,7 @@
 /*
  * This is used to ensure we don't load something for the wrong architecture.
  *
- * For CHERI we only support fully purecap binaries that have both of the
- * flags set or compat binaries that have non of the bits set. There is
- * no hybrid CHERI support at the moment.
+ * For CHERI we only support fully RVY purecap binaries or integer binaries.
  * - The non-CHERI arch checks are in __elf_check_arch().
  * - The elf_is_purecap() and elf_is_non_puercap() macros check that the
  *   binary is fully purecap or completly non-purecap, respectively. This
@@ -45,7 +43,7 @@
  *   format of the current kernel configuration. I.e. if the purecap
  *   ABI is not enabled, it is true for a non-purecap binary.
  */
-#define EF_PURECAP_FLAGS	(EF_RISCV_CHERIABI | EF_RISCV_CAP_MODE)
+#define EF_PURECAP_FLAGS	(EF_RISCV_RVY)
 #define elf_is_purecap(x)	\
 	(((x)->e_flags & EF_PURECAP_FLAGS) == EF_PURECAP_FLAGS)
 #define elf_is_non_purecap(x)	\
