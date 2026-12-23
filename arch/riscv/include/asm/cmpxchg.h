@@ -127,7 +127,7 @@
 			      __ret, __ptr, __new);			\
 		break;							\
 	case 16:							\
-		__arch_cxchg(".c" swap_sfx, "C", prepend, swap_append,	\
+		__arch_cxchg(".y" swap_sfx, "C", prepend, swap_append,	\
 			      __ret, __ptr, __new);			\
 		break;							\
 	default:							\
@@ -262,10 +262,10 @@
 									\
 	__asm__ __volatile__ (						\
 		prepend							\
-		"0:	lr.c %0, %2\n"					\
-		"	sceq %1, %0, %z3\n"				\
+		"0:	lr.y %0, %2\n"					\
+		"	yeq %1, %0, %z3\n"				\
 		"	beqz %1, 1f\n"					\
-		"	sc.c %1, %z4, %2\n"				\
+		"	sc.y %1, %z4, %2\n"				\
 		"	bnez %1, 0b\n"					\
 		append							\
 		"1:\n"							\
@@ -512,8 +512,8 @@ static __always_inline void __cmpwait(volatile void *ptr,
 #if __SIZEOF_POINTER__ > __SIZEOF_LONG__
 	case __SIZEOF_POINTER__:
 		asm volatile(
-		"	lr.c	%0, %2\n"
-		"	sceq	%1, %0, %3\n"
+		"	lr.y	%0, %2\n"
+		"	yeq	%1, %0, %3\n"
 		"	beqz	%1, 1f\n"
 			ZAWRS_WRS_NTO "\n"
 		"1:"
