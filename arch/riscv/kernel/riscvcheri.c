@@ -38,7 +38,7 @@ void __init riscv_cheri_init(void)
 	pr_info("CHERI: riscv cheri support\n");
 
 	pr_info("CHERI: Selected SATP mode: 0x%lx PTE.CW support: %s\n",
-		(unsigned long)satp_mode, riscv_cheripte_cw ? "yes" : "no");
+		(unsigned long)satp_mode, riscv_pte_rvy_y ? "yes" : "no");
 
 	pr_info("CHERI: kernel code cap: %#lpx\n", kernel_code_cap);
 	pr_info("CHERI: kernel data cap: %#lpx\n", kernel_data_cap);

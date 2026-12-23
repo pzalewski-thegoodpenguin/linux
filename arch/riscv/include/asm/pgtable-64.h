@@ -168,33 +168,44 @@ static inline u64 riscv_page_io(void)
 #define _PAGE_IO		riscv_page_io()
 #define _PAGE_MTMASK		riscv_page_mtmask()
 
-/* Zcheripte support */
-#define _PAGE_CHERIPTE_CW	(1UL << 60)
-#define _PAGE_CHERIPTE_CRG	(1UL << 59)
+/* sstatus.YRGE=0: pte.rvy[3] capability access */
+#define _PAGE_PTE_RVY_Y		(1UL << 58)
+
+/* sstatus.YRGE=1: Svyrg: pte.rvy field is redefined
+ * pte.rvy[3] capability dirty
+ * pte.rvy[2] capability writable
+ * pte.rvy[1] capability read generation
+ * pte.rvy[0] capability readable
+ */
+#define _PAGE_PTE_RVY_YD	(1UL << 58)
+#define _PAGE_PTE_RVY_YW	(1UL << 57)
+#define _PAGE_PTE_RVY_YRG	(1UL << 56)
+#define _PAGE_PTE_RVY_YR	(1UL << 55)
 
 #ifdef CONFIG_RISCV_CHERI
 
-extern unsigned long riscv_cheripte_cw;
+/* TO-DO: make this switchable instead */
+#define riscv_pte_rvy_y _PAGE_PTE_RVY_Y
 
-static inline pgprot_t riscv_pgprot_set_cw(pgprot_t prot)
+static inline pgprot_t riscv_pgprot_set_pte_rvy_y(pgprot_t prot)
 {
 	unsigned long __prot = pgprot_val(prot);
 	if ((__prot & _PAGE_PRESENT) && (__prot & _PAGE_LEAF))
-		__prot |= riscv_cheripte_cw;
+		__prot |= riscv_pte_rvy_y;
 
 	return __pgprot(__prot);
 }
 
-static inline pgprot_t riscv_pgprot_clear_cw(pgprot_t prot)
+static inline pgprot_t riscv_pgprot_clear_pte_rvy_y(pgprot_t prot)
 {
-	return __pgprot(pgprot_val(prot) & ~riscv_cheripte_cw);
+	return __pgprot(pgprot_val(prot) & ~riscv_pte_rvy_y);
 }
 
 #else /* CONFIG_RISCV_CHERI */
 
-#define riscv_pgprot_set_cw(prot)	(prot)
-#define riscv_pgprot_clear_cw(prot)	(prot)
-#define riscv_cheripte_cw		0
+#define riscv_pgprot_set_pte_rvy_y(prot)	(prot)
+#define riscv_pgprot_clear_pte_rvy_y(prot)	(prot)
+#define riscv_pte_rvy_y		0
 
 #endif /* CONFIG_RISCV_CHERI */
 
@@ -202,8 +213,7 @@ static inline pgprot_t riscv_pgprot_clear_cw(pgprot_t prot)
 #define _PAGE_CHG_MASK  (~(unsigned long)(_PAGE_PRESENT | _PAGE_READ |	\
 					  _PAGE_WRITE | _PAGE_EXEC |	\
 					  _PAGE_USER | _PAGE_GLOBAL |	\
-					  _PAGE_CHERIPTE_CW |		\
-					  _PAGE_CHERIPTE_CRG |		\
+					  _PAGE_PTE_RVY_Y |		\
 					  _PAGE_MTMASK))
 
 static inline int pud_present(pud_t pud)
