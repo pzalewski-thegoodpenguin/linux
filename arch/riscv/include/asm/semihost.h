@@ -13,7 +13,7 @@ struct uart_port;
 
 static inline void smh_putc(struct uart_port *port, unsigned char c)
 {
-	asm volatile(CINSN(addi)" "CREG(a1)", %0, 0\n"
+	asm volatile(CINSN(addi)" "a1", %0, 0\n"
 		     "addi    a0, zero, 3\n"
 		     ".balign 16\n"
 		     ".option push\n"
