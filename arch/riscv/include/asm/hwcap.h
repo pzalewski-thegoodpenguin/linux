@@ -19,6 +19,7 @@
 #define RISCV_ISA_EXT_m		('m' - 'a')
 #define RISCV_ISA_EXT_q		('q' - 'a')
 #define RISCV_ISA_EXT_v		('v' - 'a')
+#define RISCV_ISA_EXT_y		('y' - 'a')
 
 /*
  * These macros represent the logical IDs of each multi-letter RISC-V ISA
@@ -112,12 +113,11 @@
 #define RISCV_ISA_EXT_ZCLSD		103
 #define RISCV_ISA_EXT_ZICFILP		104
 #define RISCV_ISA_EXT_ZICFISS		105
-#define RISCV_ISA_EXT_ZCHERIPURECAP	106
-#define RISCV_ISA_EXT_ZCHERIHYBRID	107
-#define RISCV_ISA_EXT_ZCHERIPTE		108
+#define RISCV_ISA_EXT_ZYHYBRID		107
+#define RISCV_ISA_EXT_SVYCRG		108
 #define RISCV_ISA_EXT_ZISH4ADD		109
 #define RISCV_ISA_EXT_ZABHLRSC		110
-#define RISCV_ISA_EXT_ZCHERILEVELS	111
+#define RISCV_ISA_EXT_ZYLG		111
 
 #define RISCV_ISA_EXT_XLINUXENVCFG	127
 
