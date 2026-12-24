@@ -217,7 +217,7 @@ do {								\
 
 #ifdef CONFIG_CHERI_KERNEL
 #define __get_user_nocheck_ptr(x, __gu_ptr, __gu_err)		\
-	___get_user_asm("lc", (x), __gu_ptr, __gu_err, "C")
+	___get_user_asm("ly", (x), __gu_ptr, __gu_err, "C")
 #else
 #define __get_user_nocheck_ptr(x, __gu_ptr, __gu_err)		\
 	__get_user_nocheck(x, __gu_ptr, __gu_err)
@@ -370,7 +370,7 @@ do {								\
 
 #ifdef CONFIG_CHERI_KERNEL
 #define __put_user_nocheck_ptr(x, __gu_ptr, __pu_err)		\
-	___put_user_asm("sc", x, __gu_ptr, __pu_err, "C")
+	___put_user_asm("sy", x, __gu_ptr, __pu_err, "C")
 #else
 #define __put_user_nocheck_ptr(x, __gu_ptr, __pu_err)		\
 	__put_user_nocheck(x, __gu_ptr, __pu_err)
