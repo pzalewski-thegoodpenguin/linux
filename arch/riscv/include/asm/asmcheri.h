@@ -13,68 +13,15 @@
 
 /* Replacement macro for la */
 .macro la dst sym
-llc c\dst, \sym
+lly \dst, \sym
 .endm
-
-/*
- * Replacement macros for csrr and csrw.
- * The macro translates non-cheri register constants back to CHERI
- * register names for selected capability register and replaces the
- * GPR argument with a suitable capabillity register.
- */
-
-.macro declare_cap_csr csr
-.equ .Lis_cap_csr_\csr, 1
-.endm
-#define DECLARE_CAP_CSR(REG) declare_cap_csr REG
-
-DECLARE_CAP_CSR(CSR_MTVEC)
-DECLARE_CAP_CSR(CSR_STVEC)
-DECLARE_CAP_CSR(CSR_MSCRATCH)
-DECLARE_CAP_CSR(CSR_SSCRATCH)
-DECLARE_CAP_CSR(CSR_MEPC)
-DECLARE_CAP_CSR(CSR_SEPC)
-DECLARE_CAP_CSR(CSR_DDC)
-DECLARE_CAP_CSR(CSR_SSP)
 
 .macro ccsrr gpr csr
-.ifeqs "\gpr","zero"
-	csrrs cnull, \csr, x0
-.else
-.ifeqs "\gpr","x0"
-	csrrs cnull, \csr, x0
-.else
-	csrrs c\gpr, \csr, x0
-.endif
-.endif
-.endm
-
-.macro csrr gpr csr
-.ifndef .Lis_cap_csr_\csr
-	csrrs \gpr, \csr, x0
-.else
-	ccsrr \gpr \csr
-.endif
+	csrr \gpr, \csr
 .endm
 
 .macro ccsrw csr gpr
-.ifeqs "\gpr","zero"
-	csrrw cnull, \csr, c0
-.else
-.ifeqs "\gpr","x0"
-	csrrw cnull, \csr, c0
-.else
-	csrrw cnull, \csr, c\gpr
-.endif
-.endif
-.endm
-
-.macro csrw csr gpr
-.ifndef .Lis_cap_csr_\csr
-	csrrw x0, \csr, \gpr
-.else
-	ccsrw \csr, \gpr
-.endif
+	csrw \csr, \gpr
 .endm
 
 /*
@@ -82,10 +29,10 @@ DECLARE_CAP_CSR(CSR_SSP)
  * @param reg: A scratch register
  */
 .macro enter_capmode reg
-	auipc c\reg, 0
-	gctag \reg, c\reg
+	auipc \reg, 0
+	ytagr \reg, \reg
 	bnez \reg, 1f
-	modesw.CAP
+	ymodeswy
 1:
 .endm
 
@@ -100,23 +47,22 @@ DECLARE_CAP_CSR(CSR_SSP)
 	/*
 	 * Create a capbility that is local itself and does not have
 	 * the store local permission set by clearing SL and the level
-	 * (aka the global bit). We clear the EL bit for symmetry
-	 * reasons only.
+	 * LG. We clear the GL bit for completness only.
 	 */
 	la \tmp, \scratchmem
-	li \res, ~0x001c	/* Clear: Level, EL, SL */
-	acperm c\tmp, c\tmp, \res
+	li \res, 0x001c	/* Clear: GL, LG and SL */
+	ypermc \tmp, \tmp, \res
 
 	/*
 	 * Store the capability to the scratch memory location and
-	 * read it back. With zcherilevels this will clear the tag.
+	 * read it back. With zylg this will clear the tag.
 	 */
-	sc c\tmp, (c\tmp)
-	lc c\tmp, (c\tmp)
+	sy \tmp, (\tmp)
+	ly \tmp, (\tmp)
 
 	/* Check the tag and calculate the result value. */
 	li \res, 1
-	gctag \tmp, c\tmp
+	ytagr \tmp, \tmp
 	sub \res, \res, \tmp
 .endm
 
@@ -165,10 +111,10 @@ DECLARE_CAP_CSR(CSR_SSP)
  */
 .macro setup_pcc cap tmp1 tmp2
 	la \tmp1, \cap
-	lc c\tmp1, (c\tmp1)
+	ly \tmp1, (\tmp1)
 	la \tmp2, 1f
-	scaddr c\tmp1, c\tmp1, \tmp2
-	jr c\tmp1
+	yaddrw \tmp1, \tmp1, \tmp2
+	jr \tmp1
 1:
 .endm
 
