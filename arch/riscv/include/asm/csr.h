@@ -18,6 +18,8 @@
 #define SR_MPP		_AC(0x00001800, UL) /* Previously Machine */
 #define SR_SUM		_AC(0x00040000, UL) /* Supervisor User Memory Access */
 
+#define SR_YRGE		(_AC(0x1, ULL) << 59) /* Svycrg enable */
+
 /* zicfilp landing pad status bit */
 #define SR_SPELP	_AC(0x00800000, UL)
 #define SR_MPELP	_AC(0x020000000000, UL)
@@ -121,6 +123,12 @@
 #define EXC_LOAD_GUEST_PAGE_FAULT	21
 #define EXC_VIRTUAL_INST_FAULT		22
 #define EXC_STORE_GUEST_PAGE_FAULT	23
+#define EXC_CAP_INST_ACCESS		32
+#define EXC_CAP_LOAD_ACCESS		33
+#define EXC_CAP_STORE_ACCESS		34
+#define EXC_CAP_LOAD_FAULT		35
+#define EXC_CAP_STORE_PAGE_FAULT	36
+
 
 /* PMP configuration */
 #define PMP_R			0x01
@@ -219,7 +227,7 @@
 #define ENVCFG_PMM_PMLEN_0		(_AC(0x0, ULL) << 32)
 #define ENVCFG_PMM_PMLEN_7		(_AC(0x2, ULL) << 32)
 #define ENVCFG_PMM_PMLEN_16		(_AC(0x3, ULL) << 32)
-#define ENVCFG_CRE			(_AC(0x1, ULL) << 28)
+#define ENVCFG_Y			(_AC(0x1, ULL) << 9) /* RVY enable below M-mode */
 #define ENVCFG_CBZE			(_AC(1, UL) << 7)
 #define ENVCFG_CBCFE			(_AC(1, UL) << 6)
 #define ENVCFG_LPE			(_AC(1, UL) << 2)
@@ -250,6 +258,7 @@
 #define MSECCFG_PMM_PMLEN_16		ENVCFG_PMM_PMLEN_16
 
 /* symbolic CSR names: */
+
 #define CSR_CYCLE		0xc00
 #define CSR_TIME		0xc01
 #define CSR_INSTRET		0xc02
@@ -328,7 +337,6 @@
 #define CSR_SCAUSE		0x142
 #define CSR_STVAL		0x143
 #define CSR_SIP			0x144
-#define CSR_STVAL2		0x14b
 #define CSR_SATP		0x180
 
 #define CSR_STIMECMP		0x14D
@@ -336,6 +344,15 @@
 
 /* zicfiss user mode csr.  CSR_SSP holds current shadow stack pointer */
 #define CSR_SSP			0x011
+
+/* Zcmt jump vector table capability */
+#define CSR_JVT			0x017
+
+/* Zhybrid default data capability */
+#define CSR_DDC			0x03f
+
+/* RVY user thread identifier capability */
+#define CSR_UITDC		0x07f
 
 /* xtheadvector symbolic CSR names */
 #define CSR_VXSAT		0x9
@@ -369,9 +386,6 @@
 #define CSR_VSATP		0x280
 #define CSR_VSTIMECMP		0x24D
 #define CSR_VSTIMECMPH		0x25D
-
-/* CHERI default data capability. */
-#define CSR_DDC			0x416
 
 #define CSR_HSTATUS		0x600
 #define CSR_HEDELEG		0x602
@@ -499,7 +513,6 @@
 # define CSR_EPC	CSR_MEPC
 # define CSR_CAUSE	CSR_MCAUSE
 # define CSR_TVAL	CSR_MTVAL
-# define CSR_TVAL2	CSR_MTVAL2
 # define CSR_IP		CSR_MIP
 
 # define CSR_IEH		CSR_MIEH
@@ -525,7 +538,6 @@
 # define CSR_EPC	CSR_SEPC
 # define CSR_CAUSE	CSR_SCAUSE
 # define CSR_TVAL	CSR_STVAL
-# define CSR_TVAL2	CSR_STVAL2
 # define CSR_IP		CSR_SIP
 
 # define CSR_IEH		CSR_SIEH
