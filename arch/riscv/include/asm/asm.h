@@ -39,8 +39,8 @@
 
 #ifdef CONFIG_CHERI_KERNEL
 
-#define CREG_L		__ASM_STR(lc)
-#define CREG_S		__ASM_STR(sc)
+#define CREG_L		__ASM_STR(ly)
+#define CREG_S		__ASM_STR(sy)
 #define CREG_ASM	__REG_SEL(.chericap, .dword)
 #define CSZREG		__REG_SEL(16, 8)
 #define CLGREG		__REG_SEL(4, 3)
@@ -129,14 +129,14 @@
 
 #ifdef CONFIG_SMP
 .macro asm_per_cpu dst sym tmp
-	lw    \tmp, TASK_TI_CPU_NUM(CREG(tp))
+	lw    \tmp, TASK_TI_CPU_NUM(tp)
 	slli  \tmp, \tmp, LGREG
 #ifdef CONFIG_CHERI_KERNEL
-	lgc   \dst, __per_cpu_offset
+	lgy   \dst, __per_cpu_offset
 #else
 	la    \dst, __per_cpu_offset
 #endif
-	add   \dst, \dst, \tmp
+	CINSN(add)   \dst, \dst, \tmp
 	/* tmp = __per_cpu_offset[our cpu] */
 	REG_L \tmp, 0(\dst)
 #ifdef CONFIG_CHERI_KERNEL
@@ -151,28 +151,28 @@
 	 * base(sym) + __per_cpu_offset[our cpu]. Doing this in assembler would
 	 * require a second tmp register.
 	 *
-	 * For cheri, sym must be a capability. We have to use lgc to load
-	 * sym's address and metadata. lgc is translated into auipcc + lc.
-	 * llc CREG(\dst), \sym would be translated into auipcc + cadd,
+	 * For cheri, sym must be a capability. We have to use lgy to load
+	 * sym's address and metadata. lgy is translated into auipcc + lc.
+	 * lly \dst, \sym would be translated into auipcc + yadd,
 	 * we'd get a capability with sym's address and pcc's metadata.
 	 */
-	lgc    \dst, \sym
+	lgy    \dst, \sym
 
 	/*
 	 * address(dst) = address(sym) + __per_cpu_offset[our cpu]
 	 * This may clear the tag if the address is unrepresentable.
 	 */
-	cadd   \dst, \dst, \tmp
+	yadd   \dst, \dst, \tmp
 
 	/* set base and length of valid range */
-	lgc    c\tmp, \sym
-	gclen  \tmp, c\tmp
-	scbnds \dst, \dst, \tmp
+	lgy    \tmp, \sym
+	ylenr  \tmp, \tmp
+	ybndsw \dst, \dst, \tmp
 
 	/* Set the tag again, authorized by kernel_data_cap */
-	llc    c\tmp, kernel_data_cap
-	lc     c\tmp, 0(c\tmp)
-	cbld   \dst, c\tmp, \dst
+	lly    \tmp, kernel_data_cap
+	ly     \tmp, 0(\tmp)
+	ybld   \dst, \tmp, \dst
 #else
 	la    \dst, \sym
 	add   \dst, \dst, \tmp
@@ -181,7 +181,7 @@
 #else /* CONFIG_SMP */
 .macro asm_per_cpu dst sym tmp
 #ifdef CONFIG_CHERI_KERNEL
-	lgc   \dst, \sym
+	lgy   \dst, \sym
 #else
 	la    \dst, \sym
 #endif
@@ -207,8 +207,8 @@
 .option push
 .option norelax
 #ifdef CONFIG_CHERI_KERNEL
-	/* CHERI does not use the global pointer. Load it with cnull. */
-	mv cgp, cnull
+	/* CHERI does not use the global pointer. Load it with zero. */
+	ymv gp, zero
 #else
 	la gp, __global_pointer$
 #endif
@@ -218,62 +218,62 @@
 
 	/* save all GPs except x1 ~ x5 */
 	.macro save_from_x6_to_x31
-	CREG_S CREG(x6),  PT_T1(CREG(sp))
-	CREG_S CREG(x7),  PT_T2(CREG(sp))
-	CREG_S CREG(x8),  PT_S0(CREG(sp))
-	CREG_S CREG(x9),  PT_S1(CREG(sp))
-	CREG_S CREG(x10), PT_A0(CREG(sp))
-	CREG_S CREG(x11), PT_A1(CREG(sp))
-	CREG_S CREG(x12), PT_A2(CREG(sp))
-	CREG_S CREG(x13), PT_A3(CREG(sp))
-	CREG_S CREG(x14), PT_A4(CREG(sp))
-	CREG_S CREG(x15), PT_A5(CREG(sp))
-	CREG_S CREG(x16), PT_A6(CREG(sp))
-	CREG_S CREG(x17), PT_A7(CREG(sp))
-	CREG_S CREG(x18), PT_S2(CREG(sp))
-	CREG_S CREG(x19), PT_S3(CREG(sp))
-	CREG_S CREG(x20), PT_S4(CREG(sp))
-	CREG_S CREG(x21), PT_S5(CREG(sp))
-	CREG_S CREG(x22), PT_S6(CREG(sp))
-	CREG_S CREG(x23), PT_S7(CREG(sp))
-	CREG_S CREG(x24), PT_S8(CREG(sp))
-	CREG_S CREG(x25), PT_S9(CREG(sp))
-	CREG_S CREG(x26), PT_S10(CREG(sp))
-	CREG_S CREG(x27), PT_S11(CREG(sp))
-	CREG_S CREG(x28), PT_T3(CREG(sp))
-	CREG_S CREG(x29), PT_T4(CREG(sp))
-	CREG_S CREG(x30), PT_T5(CREG(sp))
-	CREG_S CREG(x31), PT_T6(CREG(sp))
+	CREG_S x6,  PT_T1(sp)
+	CREG_S x7,  PT_T2(sp)
+	CREG_S x8,  PT_S0(sp)
+	CREG_S x9,  PT_S1(sp)
+	CREG_S x10, PT_A0(sp)
+	CREG_S x11, PT_A1(sp)
+	CREG_S x12, PT_A2(sp)
+	CREG_S x13, PT_A3(sp)
+	CREG_S x14, PT_A4(sp)
+	CREG_S x15, PT_A5(sp)
+	CREG_S x16, PT_A6(sp)
+	CREG_S x17, PT_A7(sp)
+	CREG_S x18, PT_S2(sp)
+	CREG_S x19, PT_S3(sp)
+	CREG_S x20, PT_S4(sp)
+	CREG_S x21, PT_S5(sp)
+	CREG_S x22, PT_S6(sp)
+	CREG_S x23, PT_S7(sp)
+	CREG_S x24, PT_S8(sp)
+	CREG_S x25, PT_S9(sp)
+	CREG_S x26, PT_S10(sp)
+	CREG_S x27, PT_S11(sp)
+	CREG_S x28, PT_T3(sp)
+	CREG_S x29, PT_T4(sp)
+	CREG_S x30, PT_T5(sp)
+	CREG_S x31, PT_T6(sp)
 	.endm
 
 	/* restore all GPs except x1 ~ x5 */
 	.macro restore_from_x6_to_x31
-	CREG_L CREG(x6),  PT_T1(CREG(sp))
-	CREG_L CREG(x7),  PT_T2(CREG(sp))
-	CREG_L CREG(x8),  PT_S0(CREG(sp))
-	CREG_L CREG(x9),  PT_S1(CREG(sp))
-	CREG_L CREG(x10), PT_A0(CREG(sp))
-	CREG_L CREG(x11), PT_A1(CREG(sp))
-	CREG_L CREG(x12), PT_A2(CREG(sp))
-	CREG_L CREG(x13), PT_A3(CREG(sp))
-	CREG_L CREG(x14), PT_A4(CREG(sp))
-	CREG_L CREG(x15), PT_A5(CREG(sp))
-	CREG_L CREG(x16), PT_A6(CREG(sp))
-	CREG_L CREG(x17), PT_A7(CREG(sp))
-	CREG_L CREG(x18), PT_S2(CREG(sp))
-	CREG_L CREG(x19), PT_S3(CREG(sp))
-	CREG_L CREG(x20), PT_S4(CREG(sp))
-	CREG_L CREG(x21), PT_S5(CREG(sp))
-	CREG_L CREG(x22), PT_S6(CREG(sp))
-	CREG_L CREG(x23), PT_S7(CREG(sp))
-	CREG_L CREG(x24), PT_S8(CREG(sp))
-	CREG_L CREG(x25), PT_S9(CREG(sp))
-	CREG_L CREG(x26), PT_S10(CREG(sp))
-	CREG_L CREG(x27), PT_S11(CREG(sp))
-	CREG_L CREG(x28), PT_T3(CREG(sp))
-	CREG_L CREG(x29), PT_T4(CREG(sp))
-	CREG_L CREG(x30), PT_T5(CREG(sp))
-	CREG_L CREG(x31), PT_T6(CREG(sp))
+	CREG_L x6,  PT_T1(sp)
+	CREG_L x7,  PT_T2(sp)
+	CREG_L x8,  PT_S0(sp)
+	CREG_L x9,  PT_S1(sp)
+	CREG_L x10, PT_A0(sp)
+	CREG_L x11, PT_A1(sp)
+	CREG_L x12, PT_A2(sp)
+	CREG_L x13, PT_A3(sp)
+	CREG_L x14, PT_A4(sp)
+	CREG_L x15, PT_A5(sp)
+	CREG_L x16, PT_A6(sp)
+	CREG_L x17, PT_A7(sp)
+	CREG_L x18, PT_S2(sp)
+	CREG_L x19, PT_S3(sp)
+	CREG_L x20, PT_S4(sp)
+	CREG_L x21, PT_S5(sp)
+	CREG_L x22, PT_S6(sp)
+	CREG_L x23, PT_S7(sp)
+	CREG_L x24, PT_S8(sp)
+	CREG_L x25, PT_S9(sp)
+	CREG_L x26, PT_S10(sp)
+	CREG_L x27, PT_S11(sp)
+	CREG_L x28, PT_T3(sp)
+	CREG_L x29, PT_T4(sp)
+	CREG_L x30, PT_T5(sp)
+	CREG_L x31, PT_T6(sp)
 	.endm
 
 /* Annotate a function as being unsuitable for kprobes. */
