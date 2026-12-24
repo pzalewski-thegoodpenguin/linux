@@ -101,11 +101,11 @@ asm volatile(ALTERNATIVE(						\
 #define ALT_CMO_OP(_op, _start, _size, _cachesize)			\
 asm volatile(ALTERNATIVE(						\
 	__nops(5),							\
-	"mv "CREG(a0)", %1\n\t"						\
+	"CINSN(mv) "a0", %1\n\t"						\
 	"j 2f\n\t"							\
 	"3:\n\t"							\
 	CBO_##_op(a0)							\
-	"add "CREG(a0)", "CREG(a0)", %0\n\t"				\
+	"CINSN(add) "a0", "a0", %0\n\t"				\
 	"2:\n\t"							\
 	"bltu a0, %2, 3b\n\t",						\
 	0, RISCV_ISA_EXT_ZICBOM, CONFIG_RISCV_ISA_ZICBOM)		\
