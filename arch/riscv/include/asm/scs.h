@@ -15,12 +15,12 @@
 
 /* Load the per-CPU IRQ shadow call stack to gp. */
 .macro scs_load_irq_stack tmp
-	load_per_cpu CREG(gp), irq_shadow_call_stack_ptr, \tmp
+	load_per_cpu gp, irq_shadow_call_stack_ptr, \tmp
 .endm
 
 /* Load task_scs_sp(current) to gp. */
 .macro scs_load_current
-	CREG_L	CREG(gp), TASK_TI_SCS_SP(CREG(tp))
+	CREG_L	gp, TASK_TI_SCS_SP(tp)
 .endm
 
 /* Load task_scs_sp(current) to gp, but only if tp has changed. */
