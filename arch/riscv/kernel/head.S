@@ -90,29 +90,29 @@ relocate_enable_mmu:
 	/* Relocate return address */
 #ifdef CONFIG_CHERI_KERNEL
 	/* Save away. */
-	mv CREG(a6), CREG(a1)
+	CINSN(mv) a6, a1
 #endif
 	la a1, kernel_map
-	REG_L a1, KERNEL_MAP_VIRT_ADDR(CREG(a1))
+	REG_L a1, KERNEL_MAP_VIRT_ADDR(a1)
 	la a2, _start
 	sub a1, a1, a2
 	add ra, ra, a1
 #ifdef CONFIG_CHERI_KERNEL
-	scaddr cra, ca6, ra
+	yaddrw ra, a6, ra
 #endif
 
 	/* Point stvec to virtual address of instruction after satp write */
 	la a2, 1f
-	add CREG(a2), CREG(a2), a1
+	CINSN(add) a2, a2, a1
 #ifdef CONFIG_CHERI_KERNEL
-	scaddr ca2, ca6, a2
+	yaddrw a2, a6, a2
 #endif
 	csrw CSR_TVEC, a2
 
 	/* Compute satp for kernel page tables, but don't load it yet */
 	srl a2, a0, PAGE_SHIFT
 	la a1, satp_mode
-	REG_L a1, 0(CREG(a1))
+	REG_L a1, 0(a1)
 	or a2, a2, a1
 
 	/*
@@ -163,8 +163,8 @@ SYM_CODE_START(secondary_start_sbi)
 	enter_capmode t0
 
 	/* Provide provenance for boot data. */
-	auipc ct0, 0
-	scaddr ca1, ct0, a1
+	auipc t0, 0
+	yaddrw a1, t0, a1
 #endif /* CONFIG_CHERI_KERNEL */
 
 	/* Load the global pointer */
@@ -183,15 +183,15 @@ SYM_CODE_START(secondary_start_sbi)
 
 	/* a0 contains the hartid & a1 contains boot data */
 	li a2, SBI_HART_BOOT_TASK_PTR_OFFSET
-	add CREG(a2), CREG(a1), a2
-	CREG_L CREG(tp), (CREG(a2))
+	CINSN(add) a2, a1, a2
+	CREG_L tp, (a2)
 	li a3, SBI_HART_BOOT_STACK_PTR_OFFSET
-	add CREG(a3), CREG(a1), a3
-	CREG_L CREG(sp), (CREG(a3))
+	CINSN(add) a3, a1, a3
+	CREG_L sp, (a3)
 #ifdef CONFIG_CHERI_KERNEL
 	li a3, SBI_HART_BOOT_KERNEL_CODE_CAP_OFFSET
-	add CREG(a3), CREG(a1), a3
-	CREG_L CREG(a1), (CREG(a3))
+	CINSN(add) a3, a1, a3
+	CREG_L a1, (a3)
 
 #endif
 
@@ -221,7 +221,7 @@ SYM_CODE_START(secondary_start_sbi)
 	beqz a0, 1f
 	la a1, riscv_nousercfi
 	li a0, CMDLINE_DISABLE_RISCV_USERCFI_BCFI
-	REG_S a0, (CREG(a1))
+	REG_S a0, (a1)
 1:
 #endif
 	scs_load_current
@@ -315,17 +315,17 @@ SYM_CODE_START(_start_kernel)
 	/* Pick one hart to run the main boot sequence */
 	la a3, hart_lottery
 	li a2, 1
-	amoadd.w a3, a2, (CREG(a3))
+	amoadd.w a3, a2, (a3)
 	bnez a3, .Lsecondary_start
 #endif /* CONFIG_RISCV_BOOT_SPINWAIT */
 
 #ifdef CONFIG_CHERI_KERNEL
-	/* Detect zcherilevels. Use kernel_data_cap as scratch. */
+	/* Detect zylg. Use kernel_data_cap as scratch. */
 	detect_cheri_levels t1, kernel_data_cap, t2
 
 	/* Write back result */
-	llc ct0, has_cheri_levels
-	sb t1, (ct0)
+	lly t0, has_cheri_levels
+	sb t1, (t0)
 #endif
 
 	/* Clear BSS for flat non-ELF images */
@@ -333,34 +333,34 @@ SYM_CODE_START(_start_kernel)
 	la a4, __bss_stop
 	ble a4, a3, .Lclear_bss_done
 .Lclear_bss:
-	REG_S zero, (CREG(a3))
-	CINSN(addi) CREG(a3), CREG(a3), __SIZEOF_LONG__
+	REG_S zero, (a3)
+	CINSN(addi) a3, a3, __SIZEOF_LONG__
 	blt a3, a4, .Lclear_bss
 .Lclear_bss_done:
 	la a2, boot_cpu_hartid
-	REG_S a0, (CREG(a2))
+	REG_S a0, (a2)
 
 #ifdef CONFIG_CHERI_KERNEL
 	/* Temporarily setup kernel_code_cap as infinite */
 	la t1, kernel_code_cap
-	auipc ct0, 0
-	scaddr ct0, ct0, x0
-	sc ct0, (ct1)
+	auipc t0, 0
+	yaddrw t0, t0, x0
+	sy t0, (t1)
 
 	/* Temporarily setup kernel_data_cap as infinite */
 	la t1, kernel_data_cap
-	sc ct0, (ct1)
+	sy t0, (t1)
 #endif
 
 	/* Initialize page tables and relocate to virtual addresses */
 	la tp, init_task
 	la sp, init_thread_union + THREAD_SIZE
-	CINSN(addi) CREG(sp), CREG(sp), -PT_SIZE_ON_STACK
+	CINSN(addi) sp, sp, -PT_SIZE_ON_STACK
 	scs_load_init_stack
 #ifdef CONFIG_BUILTIN_DTB
 	la a0, __dtb_start
 #else
-	mv CREG(a0), CREG(a1)
+	CINSN(mv) a0, a1
 #endif /* CONFIG_BUILTIN_DTB */
 	/* Set trap vector to spin forever to help debug */
 	la a3, .Lsecondary_park
@@ -380,23 +380,23 @@ SYM_CODE_START(_start_kernel)
 #ifdef CONFIG_CHERI_KERNEL
 	scs_load_init_stack
 	li t0, TASK_STRUCT_SIZE
-	scbnds ctp, ctp, t0
+	ybndsw tp, tp, t0
 #endif
 #ifndef CONFIG_CHERI_KERNEL
 	la sp, init_thread_union + THREAD_SIZE
 #else
 	la sp, init_thread_union
 	li t0, THREAD_SIZE
-	scbnds csp, csp, t0
-	add csp, csp, t0
+	ybndsw sp, sp, t0
+	CINSN(add) sp, sp, t0
 #endif
-	CINSN(addi) CREG(sp), CREG(sp), -PT_SIZE_ON_STACK
+	CINSN(addi) sp, sp, -PT_SIZE_ON_STACK
 
 #ifdef CONFIG_CHERI_KERNEL
-	auipc ca0, 0
+	auipc a0, 0
 	call init_cap_relocs
 
-	auipc ca0, 0
+	auipc a0, 0
 	call riscv_cheri_caps_init
 
 	/*
@@ -404,10 +404,11 @@ SYM_CODE_START(_start_kernel)
 	 * kernel_data_cap.
 	 */
 	la t0, kernel_data_cap
-	lc ct0, (ct0)
-	gcperm t0, ct0
-	acperm csp, csp, t0
-	acperm ctp, ctp, t0
+	ly t0, (t0)
+	ypermr t0, t0
+	not t0, t0
+	ypermc sp, sp, t0
+	ypermc tp, tp, t0
 
 	/*
 	 * Setup/Reset registers. Setup trap vector again to derive it
@@ -428,7 +429,7 @@ SYM_CODE_START(_start_kernel)
 	beqz a0, 1f
 	la a1, riscv_nousercfi
 	li a0, CMDLINE_DISABLE_RISCV_USERCFI_BCFI
-	REG_S a0, (CREG(a1))
+	REG_S a0, (a1)
 1:
 #endif
 	scs_load_current
@@ -449,8 +450,8 @@ SYM_CODE_START(_start_kernel)
 	slli a3, a0, LGREG
 	la a1, __cpu_spinwait_stack_pointer
 	la a2, __cpu_spinwait_task_pointer
-	add CREG(a1), CREG(a1), a3
-	add CREG(a2), CREG(a2), a3
+	CINSN(add) a1, a1, a3
+	CINSN(add) a2, a2, a3
 
 	/*
 	 * This hart didn't win the lottery, so we wait for the winning hart to
@@ -458,13 +459,13 @@ SYM_CODE_START(_start_kernel)
 	 */
 .Lwait_for_cpu_up:
 	/* FIXME: We should WFI to save some energy here. */
-	CREG_L CREG(sp), (CREG(a1))
-	CREG_L CREG(tp), (CREG(a2))
+	CREG_L sp, (a1)
+	CREG_L tp, (a2)
 	beqz sp, .Lwait_for_cpu_up
 	beqz tp, .Lwait_for_cpu_up
 	fence
 #ifdef CONFIG_CHERI_KERNEL
-	auipc ca1, 0
+	auipc a1, 0
 #endif
 
 	tail .Lsecondary_start_common
