@@ -82,73 +82,73 @@
 *                       +++++++++
 **/
 	.macro SAVE_ABI_REGS
-	CINSN(addi)	CREG(sp), CREG(sp), -FREGS_SIZE_ON_STACK
-	CREG_S	CREG(t0),  FREGS_EPC(CREG(sp))
-	CREG_S	CREG(x1),  FREGS_RA(CREG(sp))
+	CINSN(addi)	sp, sp, -FREGS_SIZE_ON_STACK
+	CREG_S	t0,  FREGS_EPC(sp)
+	CREG_S	x1,  FREGS_RA(sp)
 #ifdef HAVE_FUNCTION_GRAPH_FP_TEST
-	CREG_S	CREG(x8),  FREGS_S0(CREG(sp))
+	CREG_S	x8,  FREGS_S0(sp)
 #endif
-	CREG_S	CREG(x6),  FREGS_T1(CREG(sp))
+	CREG_S	x6,  FREGS_T1(sp)
 #ifdef CONFIG_CC_IS_CLANG
-	CREG_S	CREG(x7),  FREGS_T2(CREG(sp))
-	CREG_S	CREG(x28), FREGS_T3(CREG(sp))
-	CREG_S	CREG(x29), FREGS_T4(CREG(sp))
-	CREG_S	CREG(x30), FREGS_T5(CREG(sp))
-	CREG_S	CREG(x31), FREGS_T6(CREG(sp))
+	CREG_S	x7,  FREGS_T2(sp)
+	CREG_S	x28, FREGS_T3(sp)
+	CREG_S	x29, FREGS_T4(sp)
+	CREG_S	x30, FREGS_T5(sp)
+	CREG_S	x31, FREGS_T6(sp)
 #endif
 	// save the arguments
-	CREG_S	CREG(x10), FREGS_A0(CREG(sp))
-	CREG_S	CREG(x11), FREGS_A1(CREG(sp))
-	CREG_S	CREG(x12), FREGS_A2(CREG(sp))
-	CREG_S	CREG(x13), FREGS_A3(CREG(sp))
-	CREG_S	CREG(x14), FREGS_A4(CREG(sp))
-	CREG_S	CREG(x15), FREGS_A5(CREG(sp))
-	CREG_S	CREG(x16), FREGS_A6(CREG(sp))
-	CREG_S	CREG(x17), FREGS_A7(CREG(sp))
-	mv	CREG(a0), CREG(sp)
-	CINSN(addi)	CREG(a0), CREG(a0), FREGS_SIZE_ON_STACK
-	CREG_S	CREG(a0), FREGS_SP(CREG(sp))	// Put original SP on stack
+	CREG_S	x10, FREGS_A0(sp)
+	CREG_S	x11, FREGS_A1(sp)
+	CREG_S	x12, FREGS_A2(sp)
+	CREG_S	x13, FREGS_A3(sp)
+	CREG_S	x14, FREGS_A4(sp)
+	CREG_S	x15, FREGS_A5(sp)
+	CREG_S	x16, FREGS_A6(sp)
+	CREG_S	x17, FREGS_A7(sp)
+	CINSN(mv)	a0, sp
+	CINSN(addi)	a0, a0, FREGS_SIZE_ON_STACK
+	CREG_S	a0, FREGS_SP(sp)	// Put original SP on stack
 	.endm
 
 	.macro RESTORE_ABI_REGS
-	CREG_L	CREG(t0), FREGS_EPC(CREG(sp))
-	CREG_L	CREG(x1), FREGS_RA(CREG(sp))
+	CREG_L	t0, FREGS_EPC(sp)
+	CREG_L	x1, FREGS_RA(sp)
 #ifdef HAVE_FUNCTION_GRAPH_FP_TEST
-	CREG_L	CREG(x8), FREGS_S0(CREG(sp))
+	CREG_L	x8, FREGS_S0(sp)
 #endif
-	CREG_L	CREG(x6),  FREGS_T1(CREG(sp))
+	CREG_L	x6,  FREGS_T1(sp)
 #ifdef CONFIG_CC_IS_CLANG
-	CREG_L	CREG(x7),  FREGS_T2(CREG(sp))
-	CREG_L	CREG(x28), FREGS_T3(CREG(sp))
-	CREG_L	CREG(x29), FREGS_T4(CREG(sp))
-	CREG_L	CREG(x30), FREGS_T5(CREG(sp))
-	CREG_L	CREG(x31), FREGS_T6(CREG(sp))
+	CREG_L	x7,  FREGS_T2(sp)
+	CREG_L	x28, FREGS_T3(sp)
+	CREG_L	x29, FREGS_T4(sp)
+	CREG_L	x30, FREGS_T5(sp)
+	CREG_L	x31, FREGS_T6(sp)
 #endif
 	// restore the arguments
-	CREG_L	CREG(x10), FREGS_A0(CREG(sp))
-	CREG_L	CREG(x11), FREGS_A1(CREG(sp))
-	CREG_L	CREG(x12), FREGS_A2(CREG(sp))
-	CREG_L	CREG(x13), FREGS_A3(CREG(sp))
-	CREG_L	CREG(x14), FREGS_A4(CREG(sp))
-	CREG_L	CREG(x15), FREGS_A5(CREG(sp))
-	CREG_L	CREG(x16), FREGS_A6(CREG(sp))
-	CREG_L	CREG(x17), FREGS_A7(CREG(sp))
+	CREG_L	x10, FREGS_A0(sp)
+	CREG_L	x11, FREGS_A1(sp)
+	CREG_L	x12, FREGS_A2(sp)
+	CREG_L	x13, FREGS_A3(sp)
+	CREG_L	x14, FREGS_A4(sp)
+	CREG_L	x15, FREGS_A5(sp)
+	CREG_L	x16, FREGS_A6(sp)
+	CREG_L	x17, FREGS_A7(sp)
 
-	CINSN(addi)	CREG(sp), CREG(sp), FREGS_SIZE_ON_STACK
+	CINSN(addi)	sp, sp, FREGS_SIZE_ON_STACK
 	.endm
 
 	.macro PREPARE_ARGS
-	CINSN(addi)	CREG(a0), CREG(t0), -MCOUNT_JALR_SIZE	// ip (callsite's jalr insn)
+	CINSN(addi)	a0, t0, -MCOUNT_JALR_SIZE	// ip (callsite's jalr insn)
 #ifdef CONFIG_DYNAMIC_FTRACE_WITH_CALL_OPS
-	mv	CREG(a1), CREG(ra)			// parent_ip
-	CREG_L	CREG(a2), FTRACE_CALLER_OP(CREG(t0))	// op
-	CREG_L	CREG(ra), FTRACE_OPS_FUNC(CREG(a2))	// op->func
+	CINSN(mv)	a1, ra			// parent_ip
+	CREG_L	a2, FTRACE_CALLER_OP(t0)	// op
+	CREG_L	ra, FTRACE_OPS_FUNC(a2)	// op->func
 #else
-	CINSN(la)	CREG(a1), function_trace_op
-	CREG_L	CREG(a2), 0(CREG(a1))		// op
-	mv	CREG(a1), CREG(ra)		// parent_ip
+	CINSN(la)	a1, function_trace_op
+	CREG_L	a2, 0(a1)		// op
+	CINSN(mv)	a1, ra		// parent_ip
 #endif
-	mv	CREG(a3), CREG(sp)		// regs
+	CINSN(mv)	a3, sp		// regs
 	.endm
 
 SYM_FUNC_START(ftrace_caller)
@@ -174,24 +174,24 @@ SYM_FUNC_START(ftrace_caller)
 	 */
 #ifdef CONFIG_CHERI_KERNEL
 	/*
-	 * ct0 is sealed, it can't be used for reading the ops struct.
+	 * t0 is sealed, it can't be used for reading the ops struct.
 	 * Create new capability with t0's address and pcc's permissions
 	 * (assuming pcc grants read permission and covers the data sections).
-	 * Use ct1 as temp register for this "unsealing". llvm may use ct2-ct6
+	 * Use t1 as temp register for this "unsealing". llvm may use ct2-ct6
 	 * for function parameters, see commit f8693f6dffcd ("riscv: ftrace:
 	 * support fastcc in Clang for WITH_ARGS").
 	 */
-	auipc ct1, 0
-	scaddr ct0, ct1, t0
+	auipc t1, 0
+	yaddrw t0, t1, t0
 #endif
-	CREG_L CREG(t1), FTRACE_CALLER_OP(CREG(t0))
+	CREG_L t1, FTRACE_CALLER_OP(t0)
 
 #ifdef CONFIG_DYNAMIC_FTRACE_WITH_DIRECT_CALLS
 	/*
 	 * If the op has a direct call, handle it immediately without
 	 * saving/restoring registers.
 	 */
-	CREG_L	CREG(t1), FTRACE_OPS_DIRECT_CALL(CREG(t1))
+	CREG_L	t1, FTRACE_OPS_DIRECT_CALL(t1)
 	bnez	t1, ftrace_caller_direct
 #endif
 #endif
@@ -199,25 +199,25 @@ SYM_FUNC_START(ftrace_caller)
 	PREPARE_ARGS
 
 #ifdef CONFIG_DYNAMIC_FTRACE_WITH_CALL_OPS
-	jalr	0(CREG(ra))
+	jalr	0(ra)
 #else
 SYM_INNER_LABEL(ftrace_call, SYM_L_GLOBAL)
 #ifdef CONFIG_CHERI_KERNEL
-	CINSN(la) CREG(ra), ftrace_call_dest
-	CREG_L CREG(ra), 0(CREG(ra))
+	CINSN(la) ra, ftrace_call_dest
+	CREG_L ra, 0(ra)
 #else
 	REG_L   ra, ftrace_call_dest
 #endif
-	jalr	CREG(ra), 0(CREG(ra))
+	jalr	ra, 0(ra)
 #endif
 	RESTORE_ABI_REGS
 #if defined(CONFIG_DYNAMIC_FTRACE_WITH_CALL_OPS) && defined(CONFIG_DYNAMIC_FTRACE_WITH_DIRECT_CALLS)
 	bnez	t1, ftrace_caller_direct
 #endif
-	jr	CREG(t0)
+	jr	t0
 #if defined(CONFIG_DYNAMIC_FTRACE_WITH_CALL_OPS) && defined(CONFIG_DYNAMIC_FTRACE_WITH_DIRECT_CALLS)
 SYM_INNER_LABEL(ftrace_caller_direct, SYM_L_LOCAL)
-	jr	CREG(t1)
+	jr	t1
 #endif
 SYM_FUNC_END(ftrace_caller)
 
@@ -229,6 +229,6 @@ SYM_FUNC_END(ftrace_caller)
  * such checks by setting STACK_FRAME_NON_STANDARD(ftrace_stub_direct_tramp)
  */
 SYM_FUNC_START(ftrace_stub_direct_tramp)
-	jr	CREG(t0)
+	jr	t0
 SYM_FUNC_END(ftrace_stub_direct_tramp)
 #endif /* CONFIG_DYNAMIC_FTRACE_WITH_DIRECT_CALLS */
