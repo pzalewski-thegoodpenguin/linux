@@ -26,12 +26,12 @@
 	.section .irqentry.text, "ax"
 
 .macro new_vmalloc_check
-	CREG_S 	CREG(a0), TASK_TI_A0(CREG(tp))
+	CREG_S 	a0, TASK_TI_A0(tp)
 	csrr 	a0, CSR_CAUSE
 	/* Exclude IRQs */
 	blt  	a0, zero, .Lnew_vmalloc_restore_context_a0
 
-	CREG_S 	CREG(a1), TASK_TI_A1(CREG(tp))
+	CREG_S 	a1, TASK_TI_A1(tp)
 	/* Only check new_vmalloc if we are in page/protection fault */
 	li   	a1, EXC_LOAD_PAGE_FAULT
 	beq  	a0, a1, .Lnew_vmalloc_kernel_address
@@ -46,13 +46,13 @@
 	bge 	a0, zero, .Lnew_vmalloc_restore_context_a1
 
 	/* Check if a new vmalloc mapping appeared that could explain the trap */
-	CREG_S	CREG(a2), TASK_TI_A2(CREG(tp))
+	CREG_S	a2, TASK_TI_A2(tp)
 	/*
 	 * Computes:
 	 * a0 = &new_vmalloc[BIT_WORD(cpu)]
 	 * a1 = BIT_MASK(cpu)
 	 */
-	lw	a2, TASK_TI_CPU(CREG(tp))
+	lw	a2, TASK_TI_CPU(tp)
 	/*
 	 * Compute the new_vmalloc element position:
 	 * (cpu / 64) * 8 = (cpu >> 6) << 3
@@ -60,11 +60,11 @@
 	srli	a1, a2, 6
 	slli	a1, a1, 3
 #ifdef CONFIG_CHERI_KERNEL
-	lgc	ca0, new_vmalloc
+	lgy	a0, new_vmalloc
 #else
 	la	a0, new_vmalloc
 #endif
-	add	CREG(a0), CREG(a0), a1
+	CINSN(add)	a0, a0, a1
 	/*
 	 * Compute the bit position in the new_vmalloc element:
 	 * bit_pos = cpu % 64 = cpu - (cpu / 64) * 64 = cpu - (cpu >> 6) << 6
@@ -77,28 +77,28 @@
 	sll	a1, a2, a1
 
 	/* Check the value of new_vmalloc for this cpu */
-	REG_L	a2, 0(CREG(a0))
+	REG_L	a2, 0(a0)
 	and	a2, a2, a1
 	beq	a2, zero, .Lnew_vmalloc_restore_context
 
 	/* Atomically reset the current cpu bit in new_vmalloc */
-	amoxor.d	a0, a1, (CREG(a0))
+	amoxor.d	a0, a1, (a0)
 
 	/* Only emit a sfence.vma if the uarch caches invalid entries */
 	ALTERNATIVE("sfence.vma", "nop", 0, RISCV_ISA_EXT_SVVPTC, 1)
 
-	CREG_L	CREG(a0), TASK_TI_A0(CREG(tp))
-	CREG_L	CREG(a1), TASK_TI_A1(CREG(tp))
-	CREG_L	CREG(a2), TASK_TI_A2(CREG(tp))
+	CREG_L	a0, TASK_TI_A0(tp)
+	CREG_L	a1, TASK_TI_A1(tp)
+	CREG_L	a2, TASK_TI_A2(tp)
 	csrw	CSR_SCRATCH, x0
 	sret
 
 .Lnew_vmalloc_restore_context:
-	CREG_L 	CREG(a2), TASK_TI_A2(CREG(tp))
+	CREG_L 	a2, TASK_TI_A2(tp)
 .Lnew_vmalloc_restore_context_a1:
-	CREG_L 	CREG(a1), TASK_TI_A1(CREG(tp))
+	CREG_L 	a1, TASK_TI_A1(tp)
 .Lnew_vmalloc_restore_context_a0:
-	CREG_L	CREG(a0), TASK_TI_A0(CREG(tp))
+	CREG_L	a0, TASK_TI_A0(tp)
 .endm
 
 /*
@@ -110,8 +110,8 @@
 		__stringify(				\
 		andi \tmp, \status, SR_SPP;		\
 		bnez \tmp, skip_ssp_save;		\
-		csrrw \ctmp, CSR_SSP, CREG(x0);		\
-		CREG_S \ctmp, TASK_TI_USER_SSP(CREG(tp));	\
+		csrrw \ctmp, CSR_SSP, x0;		\
+		CREG_S \ctmp, TASK_TI_USER_SSP(tp);	\
 		skip_ssp_save:),
 		0,
 		RISCV_ISA_EXT_ZICFISS,
@@ -123,7 +123,7 @@
 		__stringify(				\
 		andi \tmp, \status, SR_SPP;		\
 		bnez \tmp, skip_ssp_restore;		\
-		CREG_L \ctmp, TASK_TI_USER_SSP(CREG(tp));	\
+		CREG_L \ctmp, TASK_TI_USER_SSP(tp);	\
 		csrw CSR_SSP, \ctmp;			\
 		skip_ssp_restore:),
 		0,
@@ -137,7 +137,7 @@ SYM_CODE_START(handle_exception)
 	 * the kernel thread pointer.  If we came from the kernel, the scratch
 	 * register will contain 0, and we should continue on the current TP.
 	 */
-	csrrw CREG(tp), CSR_SCRATCH, CREG(tp)
+	csrrw tp, CSR_SCRATCH, tp
 	bnez tp, .Lsave_context
 
 .Lrestore_kernel_tpsp:
@@ -156,29 +156,29 @@ SYM_CODE_START(handle_exception)
 	new_vmalloc_check
 #endif
 
-	CREG_S CREG(sp), TASK_TI_KERNEL_SP(CREG(tp))
+	CREG_S sp, TASK_TI_KERNEL_SP(tp)
 
 #ifdef CONFIG_VMAP_STACK
 	addi sp, sp, -(PT_SIZE_ON_STACK)
 	srli sp, sp, THREAD_SHIFT
 	andi sp, sp, 0x1
 	bnez sp, handle_kernel_stack_overflow
-	CREG_L CREG(sp), TASK_TI_KERNEL_SP(CREG(tp))
+	CREG_L sp, TASK_TI_KERNEL_SP(tp)
 #endif
 
 .Lsave_context:
-	CREG_S CREG(sp), TASK_TI_USER_SP(CREG(tp))
-	CREG_L CREG(sp), TASK_TI_KERNEL_SP(CREG(tp))
-	CINSN(addi) CREG(sp), CREG(sp), -(PT_SIZE_ON_STACK)
-	CREG_S CREG(x1),  PT_RA(CREG(sp))
-	CREG_S CREG(x3),  PT_GP(CREG(sp))
-	CREG_S CREG(x5),  PT_T0(CREG(sp))
+	CREG_S sp, TASK_TI_USER_SP(tp)
+	CREG_L sp, TASK_TI_KERNEL_SP(tp)
+	CINSN(addi) sp, sp, -(PT_SIZE_ON_STACK)
+	CREG_S x1,  PT_RA(sp)
+	CREG_S x3,  PT_GP(sp)
+	CREG_S x5,  PT_T0(sp)
 	save_from_x6_to_x31
 
 #ifdef CONFIG_CHERI_KERNEL
 	/* store and clear ddc */
 	ccsrr t0, ddc
-	sc ct0, PT_DDC(csp)
+	sy t0, PT_DDC(sp)
 	ccsrw ddc, zero
 #endif
 
@@ -195,19 +195,19 @@ SYM_CODE_START(handle_exception)
 	or t0, t0, t1
 #endif
 
-	CREG_L CREG(s0), TASK_TI_USER_SP(CREG(tp))
+	CREG_L s0, TASK_TI_USER_SP(tp)
 	csrrc s1, CSR_STATUS, t0
-	save_userssp s2, CREG(s2), s1
+	save_userssp s2, s2, s1
 	csrr s2, CSR_EPC
 	csrr s3, CSR_TVAL
 	csrr s4, CSR_CAUSE
 	csrr s5, CSR_SCRATCH
-	CREG_S CREG(s0), PT_SP(CREG(sp))
-	REG_S s1, PT_STATUS(CREG(sp))
-	CREG_S CREG(s2), PT_EPC(CREG(sp))
-	REG_S s3, PT_BADADDR(CREG(sp))
-	REG_S s4, PT_CAUSE(CREG(sp))
-	CREG_S CREG(s5), PT_TP(CREG(sp))
+	CREG_S s0, PT_SP(sp)
+	REG_S s1, PT_STATUS(sp)
+	CREG_S s2, PT_EPC(sp)
+	REG_S s3, PT_BADADDR(sp)
+	REG_S s4, PT_CAUSE(sp)
+	CREG_S s5, PT_TP(sp)
 
 	/*
 	 * Set the scratch register to 0, so that if a recursive exception
@@ -222,10 +222,10 @@ SYM_CODE_START(handle_exception)
 	scs_load_current_if_task_changed s5
 
 #ifdef CONFIG_RISCV_ISA_V_PREEMPTIVE
-	mv CREG(a0), CREG(sp)
+	CINSN(mv) a0, sp
 	call riscv_v_context_nesting_start
 #endif
-	mv CREG(a0), CREG(sp) /* pt_regs */
+	CINSN(mv) a0, sp /* pt_regs */
 
 	/*
 	 * MSB of cause differentiates between
@@ -241,11 +241,11 @@ SYM_CODE_START(handle_exception)
 	slli t0, s4, RISCV_LGPTR
 	la t1, excp_vect_table
 	la t2, excp_vect_table_end
-	add CREG(t0), CREG(t1), t0
+	CINSN(add) t0, t1, t0
 	/* Check if exception code lies within bounds */
 	bgeu t0, t2, 3f
-	CREG_L CREG(t1), 0(CREG(t0))
-2:	jalr CREG(t1)
+	CREG_L t1, 0(t0)
+2:	jalr t1
 	j ret_from_exception
 3:
 
@@ -261,7 +261,7 @@ ASM_NOKPROBE(handle_exception)
  *  - ret_from_fork
  */
 SYM_CODE_START_NOALIGN(ret_from_exception)
-	REG_L s0, PT_STATUS(CREG(sp))
+	REG_L s0, PT_STATUS(sp)
 #ifdef CONFIG_RISCV_M_MODE
 	/* the MPP value is too large to be used as an immediate arg for addi */
 	li t0, SR_MPP
@@ -276,8 +276,8 @@ SYM_CODE_START_NOALIGN(ret_from_exception)
 #endif
 
 	/* Save unwound kernel stack pointer in thread_info */
-	CINSN(addi) CREG(s0), CREG(sp), PT_SIZE_ON_STACK
-	CREG_S CREG(s0), TASK_TI_KERNEL_SP(CREG(tp))
+	CINSN(addi) s0, sp, PT_SIZE_ON_STACK
+	CREG_S s0, TASK_TI_KERNEL_SP(tp)
 
 	/* Save the kernel shadow call stack pointer */
 	scs_save_current
@@ -289,11 +289,11 @@ SYM_CODE_START_NOALIGN(ret_from_exception)
 	csrw CSR_SCRATCH, tp
 1:
 #ifdef CONFIG_RISCV_ISA_V_PREEMPTIVE
-	mv CREG(a0), CREG(sp)
+	CINSN(mv) a0, sp
 	call riscv_v_context_nesting_end
 #endif
-	REG_L a0, PT_STATUS(CREG(sp))
-	restore_userssp s3, CREG(s3), a0
+	REG_L a0, PT_STATUS(sp)
+	restore_userssp s3, s3, a0
 	/*
 	 * The current load reservation is effectively part of the processor's
 	 * state, in the sense that load reservations cannot be shared between
@@ -311,11 +311,11 @@ SYM_CODE_START_NOALIGN(ret_from_exception)
 	 * completes, implementations are allowed to expand reservations to be
 	 * arbitrarily large.
 	 */
-	CREG_L CREG(a2), PT_EPC(CREG(sp))
+	CREG_L a2, PT_EPC(sp)
 #ifndef CONFIG_CHERI_KERNEL
 	REG_SC x0, a2, PT_EPC(sp)
 #else
-	sc.c x0, ca2, PT_EPC(csp)
+	sc.y x0, a2, PT_EPC(sp)
 #endif
 
 	csrw CSR_STATUS, a0
@@ -323,17 +323,17 @@ SYM_CODE_START_NOALIGN(ret_from_exception)
 
 #ifdef CONFIG_CHERI_KERNEL
 	/* restore ddc */
-	lc ct0, PT_DDC(csp)
+	ly t0, PT_DDC(sp)
 	ccsrw ddc, t0
 #endif
 
-	CREG_L CREG(x1),  PT_RA(CREG(sp))
-	CREG_L CREG(x3),  PT_GP(CREG(sp))
-	CREG_L CREG(x4),  PT_TP(CREG(sp))
-	CREG_L CREG(x5),  PT_T0(CREG(sp))
+	CREG_L x1,  PT_RA(sp)
+	CREG_L x3,  PT_GP(sp)
+	CREG_L x4,  PT_TP(sp)
+	CREG_L x5,  PT_T0(sp)
 	restore_from_x6_to_x31
 
-	CREG_L CREG(x2),  PT_SP(CREG(sp))
+	CREG_L x2,  PT_SP(sp)
 
 #ifdef CONFIG_RISCV_M_MODE
 	mret
@@ -350,35 +350,35 @@ ASM_NOKPROBE(ret_from_exception)
 #ifdef CONFIG_VMAP_STACK
 SYM_CODE_START_LOCAL(handle_kernel_stack_overflow)
 	/* we reach here from kernel context, sscratch must be 0 */
-	csrrw CREG(x31), CSR_SCRATCH, CREG(x31)
-	asm_per_cpu CREG(sp), overflow_stack, t6
+	csrrw x31, CSR_SCRATCH, x31
+	asm_per_cpu sp, overflow_stack, t6
 	li x31, OVERFLOW_STACK_SIZE
-	add CREG(sp), CREG(sp), x31
+	CINSN(add) sp, sp, x31
 	/* zero out x31 again and restore x31 */
 	xor x31, x31, x31
-	csrrw CREG(x31), CSR_SCRATCH, CREG(x31)
+	csrrw x31, CSR_SCRATCH, x31
 
-	CINSN(addi) CREG(sp), CREG(sp), -(PT_SIZE_ON_STACK)
+	CINSN(addi) sp, sp, -(PT_SIZE_ON_STACK)
 
 	//save context to overflow stack
-	CREG_S CREG(x1),  PT_RA(CREG(sp))
-	CREG_S CREG(x3),  PT_GP(CREG(sp))
-	CREG_S CREG(x5),  PT_T0(CREG(sp))
+	CREG_S x1,  PT_RA(sp)
+	CREG_S x3,  PT_GP(sp)
+	CREG_S x5,  PT_T0(sp)
 	save_from_x6_to_x31
 
-	CREG_L CREG(s0), TASK_TI_KERNEL_SP(CREG(tp))
+	CREG_L s0, TASK_TI_KERNEL_SP(tp)
 	csrr s1, CSR_STATUS
 	csrr s2, CSR_EPC
 	csrr s3, CSR_TVAL
 	csrr s4, CSR_CAUSE
 	csrr s5, CSR_SCRATCH
-	CREG_S CREG(s0), PT_SP(CREG(sp))
-	REG_S s1, PT_STATUS(CREG(sp))
-	CREG_S CREG(s2), PT_EPC(CREG(sp))
-	REG_S s3, PT_BADADDR(CREG(sp))
-	REG_S s4, PT_CAUSE(CREG(sp))
-	CREG_S CREG(s5), PT_TP(CREG(sp))
-	mv CREG(a0), CREG(sp)
+	CREG_S s0, PT_SP(sp)
+	REG_S s1, PT_STATUS(sp)
+	CREG_S s2, PT_EPC(sp)
+	REG_S s3, PT_BADADDR(sp)
+	REG_S s4, PT_CAUSE(sp)
+	CREG_S s5, PT_TP(sp)
+	CINSN(mv) a0, sp
 	tail handle_bad_stack
 SYM_CODE_END(handle_kernel_stack_overflow)
 ASM_NOKPROBE(handle_kernel_stack_overflow)
@@ -386,11 +386,11 @@ ASM_NOKPROBE(handle_kernel_stack_overflow)
 
 SYM_CODE_START(ret_from_fork_kernel_asm)
 	call schedule_tail
-	mv CREG(a0), CREG(s1) /* fn_arg */
-	mv CREG(a1), CREG(s0) /* fn */
+	CINSN(mv) a0, s1 /* fn_arg */
+	CINSN(mv) a1, s0 /* fn */
 #ifdef CONFIG_CHERI_KERNEL
 	li a2, PT_SIZE_ON_STACK
-	scbndsr ca2, csp, a2 /* pt_regs with bounds */
+	ybndsrw a2, sp, a2 /* pt_regs with bounds */
 #else
 	move a2, sp /* pt_regs */
 #endif
@@ -402,7 +402,7 @@ SYM_CODE_START(ret_from_fork_user_asm)
 	call schedule_tail
 #ifdef CONFIG_CHERI_KERNEL
 	li a0, PT_SIZE_ON_STACK
-	scbndsr ca0, csp, a0 /* pt_regs with bounds */
+	ybndsrw a0, sp, a0 /* pt_regs with bounds */
 #else
 	move a0, sp /* pt_regs */
 #endif
@@ -419,29 +419,29 @@ SYM_CODE_END(ret_from_fork_user_asm)
  */
 SYM_FUNC_START(call_on_irq_stack)
 	/* Create a frame record to save ra and s0 (fp) */
-	CINSN(addi)	CREG(sp), CREG(sp), -STACKFRAME_SIZE_ON_STACK
-	CREG_S	CREG(ra), STACKFRAME_RA(CREG(sp))
-	CREG_S	CREG(s0), STACKFRAME_FP(CREG(sp))
-	CINSN(addi)	CREG(s0), CREG(sp), STACKFRAME_SIZE_ON_STACK
+	CINSN(addi)	sp, sp, -STACKFRAME_SIZE_ON_STACK
+	CREG_S	ra, STACKFRAME_RA(sp)
+	CREG_S	s0, STACKFRAME_FP(sp)
+	CINSN(addi)	s0, sp, STACKFRAME_SIZE_ON_STACK
 
 	/* Switch to the per-CPU shadow call stack */
 	scs_save_current
 	scs_load_irq_stack t0
 
 	/* Switch to the per-CPU IRQ stack and call the handler */
-	load_per_cpu CREG(t0), irq_stack_ptr, t1
+	load_per_cpu t0, irq_stack_ptr, t1
 	li	t1, IRQ_STACK_SIZE
-	add	CREG(sp), CREG(t0), t1
-	jalr	CREG(a1)
+	CINSN(add)	sp, t0, t1
+	jalr	a1
 
 	/* Switch back to the thread shadow call stack */
 	scs_load_current
 
 	/* Switch back to the thread stack and restore ra and s0 */
-	CINSN(addi)	CREG(sp), CREG(s0), -STACKFRAME_SIZE_ON_STACK
-	CREG_L	CREG(ra), STACKFRAME_RA(CREG(sp))
-	CREG_L	CREG(s0), STACKFRAME_FP(CREG(sp))
-	CINSN(addi)	CREG(sp), CREG(sp), STACKFRAME_SIZE_ON_STACK
+	CINSN(addi)	sp, s0, -STACKFRAME_SIZE_ON_STACK
+	CREG_L	ra, STACKFRAME_RA(sp)
+	CREG_L	s0, STACKFRAME_FP(sp)
+	CINSN(addi)	sp, sp, STACKFRAME_SIZE_ON_STACK
 
 	ret
 SYM_FUNC_END(call_on_irq_stack)
@@ -460,50 +460,50 @@ SYM_FUNC_END(call_on_irq_stack)
 SYM_FUNC_START(__switch_to)
 	/* Save context into prev->thread */
 	li    a4,  TASK_THREAD_RA
-	add   CREG(a3), CREG(a0), a4
-	add   CREG(a4), CREG(a1), a4
-	CREG_S CREG(ra),  TASK_THREAD_RA_RA(CREG(a3))
-	CREG_S CREG(sp),  TASK_THREAD_SP_RA(CREG(a3))
-	CREG_S CREG(s0),  TASK_THREAD_S0_RA(CREG(a3))
-	CREG_S CREG(s1),  TASK_THREAD_S1_RA(CREG(a3))
-	CREG_S CREG(s2),  TASK_THREAD_S2_RA(CREG(a3))
-	CREG_S CREG(s3),  TASK_THREAD_S3_RA(CREG(a3))
-	CREG_S CREG(s4),  TASK_THREAD_S4_RA(CREG(a3))
-	CREG_S CREG(s5),  TASK_THREAD_S5_RA(CREG(a3))
-	CREG_S CREG(s6),  TASK_THREAD_S6_RA(CREG(a3))
-	CREG_S CREG(s7),  TASK_THREAD_S7_RA(CREG(a3))
-	CREG_S CREG(s8),  TASK_THREAD_S8_RA(CREG(a3))
-	CREG_S CREG(s9),  TASK_THREAD_S9_RA(CREG(a3))
-	CREG_S CREG(s10), TASK_THREAD_S10_RA(CREG(a3))
-	CREG_S CREG(s11), TASK_THREAD_S11_RA(CREG(a3))
+	CINSN(add)   a3, a0, a4
+	CINSN(add)   a4, a1, a4
+	CREG_S ra,  TASK_THREAD_RA_RA(a3)
+	CREG_S sp,  TASK_THREAD_SP_RA(a3)
+	CREG_S s0,  TASK_THREAD_S0_RA(a3)
+	CREG_S s1,  TASK_THREAD_S1_RA(a3)
+	CREG_S s2,  TASK_THREAD_S2_RA(a3)
+	CREG_S s3,  TASK_THREAD_S3_RA(a3)
+	CREG_S s4,  TASK_THREAD_S4_RA(a3)
+	CREG_S s5,  TASK_THREAD_S5_RA(a3)
+	CREG_S s6,  TASK_THREAD_S6_RA(a3)
+	CREG_S s7,  TASK_THREAD_S7_RA(a3)
+	CREG_S s8,  TASK_THREAD_S8_RA(a3)
+	CREG_S s9,  TASK_THREAD_S9_RA(a3)
+	CREG_S s10, TASK_THREAD_S10_RA(a3)
+	CREG_S s11, TASK_THREAD_S11_RA(a3)
 
 	/* save the user space access flag */
 	csrr  s0, CSR_STATUS
-	REG_S s0, TASK_THREAD_SUM_RA(CREG(a3))
+	REG_S s0, TASK_THREAD_SUM_RA(a3)
 
 	/* Save the kernel shadow call stack pointer */
 	scs_save_current
 	/* Restore context from next->thread */
-	REG_L s0,  TASK_THREAD_SUM_RA(CREG(a4))
+	REG_L s0,  TASK_THREAD_SUM_RA(a4)
 	li    s1,  SR_SUM
 	and   s0,  s0, s1
 	csrs  CSR_STATUS, s0
-	CREG_L CREG(ra),  TASK_THREAD_RA_RA(CREG(a4))
-	CREG_L CREG(sp),  TASK_THREAD_SP_RA(CREG(a4))
-	CREG_L CREG(s0),  TASK_THREAD_S0_RA(CREG(a4))
-	CREG_L CREG(s1),  TASK_THREAD_S1_RA(CREG(a4))
-	CREG_L CREG(s2),  TASK_THREAD_S2_RA(CREG(a4))
-	CREG_L CREG(s3),  TASK_THREAD_S3_RA(CREG(a4))
-	CREG_L CREG(s4),  TASK_THREAD_S4_RA(CREG(a4))
-	CREG_L CREG(s5),  TASK_THREAD_S5_RA(CREG(a4))
-	CREG_L CREG(s6),  TASK_THREAD_S6_RA(CREG(a4))
-	CREG_L CREG(s7),  TASK_THREAD_S7_RA(CREG(a4))
-	CREG_L CREG(s8),  TASK_THREAD_S8_RA(CREG(a4))
-	CREG_L CREG(s9),  TASK_THREAD_S9_RA(CREG(a4))
-	CREG_L CREG(s10), TASK_THREAD_S10_RA(CREG(a4))
-	CREG_L CREG(s11), TASK_THREAD_S11_RA(CREG(a4))
+	CREG_L ra,  TASK_THREAD_RA_RA(a4)
+	CREG_L sp,  TASK_THREAD_SP_RA(a4)
+	CREG_L s0,  TASK_THREAD_S0_RA(a4)
+	CREG_L s1,  TASK_THREAD_S1_RA(a4)
+	CREG_L s2,  TASK_THREAD_S2_RA(a4)
+	CREG_L s3,  TASK_THREAD_S3_RA(a4)
+	CREG_L s4,  TASK_THREAD_S4_RA(a4)
+	CREG_L s5,  TASK_THREAD_S5_RA(a4)
+	CREG_L s6,  TASK_THREAD_S6_RA(a4)
+	CREG_L s7,  TASK_THREAD_S7_RA(a4)
+	CREG_L s8,  TASK_THREAD_S8_RA(a4)
+	CREG_L s9,  TASK_THREAD_S9_RA(a4)
+	CREG_L s10, TASK_THREAD_S10_RA(a4)
+	CREG_L s11, TASK_THREAD_S11_RA(a4)
 	/* The offset of thread_info in task_struct is zero. */
-	mv CREG(tp), CREG(a1)
+	CINSN(mv) tp, a1
 	/* Switch to the next shadow call stack */
 	scs_load_current
 	ret
@@ -551,10 +551,16 @@ SYM_DATA_START_LOCAL(excp_vect_table)
 	RISCV_PTR do_trap_unknown
 	RISCV_PTR do_trap_unknown
 	RISCV_PTR do_trap_unknown
-#ifndef CONFIG_CHERI_KERNEL
 	RISCV_PTR do_trap_unknown
-#else
-	RISCV_PTR do_trap_cheri
+	RISCV_PTR do_trap_unknown
+	RISCV_PTR do_trap_unknown
+	RISCV_PTR do_trap_unknown /* cause=31 */
+#ifdef CONFIG_CHERI_KERNEL
+	RISCV_PTR do_trap_cheri   /* RVY instruction access fault (32) */
+	RISCV_PTR do_trap_cheri   /* RVY load access fault (33) */
+	RISCV_PTR do_trap_cheri   /* RVY store/AMO access fault (34) */
+	RISCV_PTR do_trap_cheri   /* RVY load capability fault (35) */
+	RISCV_PTR do_trap_cheri   /* RVY store/AMO page fault (36) */
 #endif
 SYM_DATA_END_LABEL(excp_vect_table, SYM_L_LOCAL, excp_vect_table_end)
 
