@@ -31,10 +31,10 @@
 .align 3
 100:
 	beq		a0, \limit, 101f
-	lbu		t5, (CREG(a0))
-	CINSN(addi)	CREG(a0), CREG(a0), 1
+	lbu		t5, (a0)
+	CINSN(addi)	a0, a0, 1
 	bne		t5, BYTEREG, 100b
-	CINSN(addi)	CREG(a0), CREG(a0), -1
+	CINSN(addi)	a0, a0, -1
 	j		.Lfound
 101:
 .endm
@@ -63,8 +63,8 @@
 .align 3
 100:
 	beq		a0, \limit, 102f
-	REG_L		t3, (CREG(a0))
-	CINSN(addi)	CREG(a0), CREG(a0), SZREG
+	REG_L		t3, (a0)
+	CINSN(addi)	a0, a0, SZREG
 	xor		t3, t3, t5
 	orc.b		t3, t3
 	beq		t3, t6, 100b
@@ -74,11 +74,11 @@
 	 * The character was found. The countz macro counts
 	 * from the correct direction.
 	 */
-	CINSN(addi)	CREG(a0), CREG(a0), -SZREG
+	CINSN(addi)	a0, a0, -SZREG
 	not		t3, t3
 	countz		t3 t3
 	srli		t3, t3, 3
-	add		CREG(a0), CREG(a0), t3
+	CINSN(add)	a0, a0, t3
 	j		.Lfound
 102:
 .endm
@@ -126,8 +126,8 @@ SYM_FUNC_START(memchr)
 	 * smaller then LIMITREG if a matching byte is present.
 	 */
 #ifdef CONFIG_CHERI_KERNEL
-	gcbase		t3, CREG(a0)
-	gclen		t1, CREG(a0)
+	ybaser		t3, a0
+	ylent		t1, a0
 	add		t1, t1, t3
 	bltu		t1, a0, .Lpost_loop
 	minu		t1, t1, t2
