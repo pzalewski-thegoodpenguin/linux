@@ -4,7 +4,7 @@
 
 
 #ifdef __CHERI_BW_CAP_PERMISSION_CAPABILITY__
-#error "Please update to a CHERI v9.5 compliant compiler."
+#error "Please update to an CHERI RVY 0.9.10 compliant compiler."
 #endif
 
 #define CHERI_PERM_STORE		0x000001
@@ -23,7 +23,7 @@
 #define CHERI_PERM_LOAD			0x040000
 
 
-#define ZCHERILEVELS_PERMS \
+#define ZYLG_PERMS \
 	(CHERI_PERM_ELEVATED_LOAD | CHERI_PERM_STORE_LOCAL_CAP \
 	 | CHERI_PERM_GLOBAL)
 
