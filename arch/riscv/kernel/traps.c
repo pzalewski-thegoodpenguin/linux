@@ -498,45 +498,37 @@ asmlinkage void handle_bad_stack(struct pt_regs *regs)
 #include <asm/riscvcheri.h>
 
 static inline const char *
-cheri_xtval2_type_to_str(unsigned long xtval2)
+cheri_supervisor_cause_to_str(unsigned long scause)
 {
-	switch ((xtval2 >> 16) & 0x0fU) {
-	case 0: return "instruction access fault";
-	case 1: return "data fault due to load store or AMO";
-	case 2: return "jump or branch fault";
-	default: return "<unknown>";
+	switch (scause) {
+		case EXC_CAP_INST_ACCESS: return "instruction access";
+		case EXC_CAP_LOAD_ACCESS: return "load access";
+		case EXC_CAP_STORE_ACCESS: return "store access";
+		case EXC_CAP_LOAD_FAULT: return "load fault";
+		case EXC_CAP_STORE_PAGE_FAULT: return "store page fault";
+		default: return "<unknown>";
 	}
 }
 
 static inline const char *
-cheri_xtval2_cause_to_str(unsigned long xtval2)
+cheri_supervisor_cause_to_siginfo(unsigned long scause)
 {
-	switch (xtval2 & 0x0fU) {
-	case 0: return "tag violation";
-	case 1: return "seal violation";
-	case 2: return "permission violation";
-	case 3: return "invalid access violation";
-	case 4: return "length violation";
-	default: return "<unknown>";
-	}
-}
-
-static inline unsigned int
-cheri_xtval2_to_siginfo(unsigned long xtval2)
-{
-	switch (xtval2 & 0x0fU) {
-	case 0: return SEGV_CAPTAGERR;
-	case 1: return SEGV_CAPSEALEDERR;
-	case 2: return SEGV_CAPPERMERR;
-	case 3: return SEGV_CAPACCESSERR;
-	case 4: return SEGV_CAPBOUNDSERR;
+	switch (scause) {
+		case EXC_CAP_INST_ACCESS:
+		case EXC_CAP_LOAD_ACCESS:
+		case EXC_CAP_STORE_ACCESS:
+			return SEGV_CAPACCESSERR;
+		case EXC_CAP_LOAD_FAULT:
+		case EXC_CAP_STORE_PAGE_FAULT:
+			return SEGV_CAPPERMERR;
 	}
 
 	return 0;
 }
 
-void __always_inline __do_trap_cheri(struct pt_regs *regs, unsigned long xtval2)
+void __always_inline __do_trap_cheri(struct pt_regs *regs, unsigned long scause)
 {
+
 	/* Among other things this handles CHERI faults during usercopy. */
 	if (!user_mode(regs)) {
 		if (fixup_exception(regs))
@@ -550,34 +542,35 @@ void __always_inline __do_trap_cheri(struct pt_regs *regs, unsigned long xtval2)
 		 */
 		pr_err("===== CHERI exception: %#p %pS\n",
 		       (void *)regs->epc, (void *)regs->epc);
-		pr_err("===== CHERI exception: addr=%#lx xtval2=%#lx (%s, %s)\n",
-		       regs->badaddr, xtval2,
-		       cheri_xtval2_cause_to_str(xtval2),
-		       cheri_xtval2_type_to_str(xtval2));
+		pr_err("===== CHERI exception: addr=%#lx (%s)\n",
+		       regs->badaddr,
+		       cheri_supervisor_cause_to_str(scause));
+
+
 		show_regs(regs);
 		dump_instr(KERN_EMERG, regs);
 		dump_stack();
 	}
 
-	do_trap_error(regs, SIGSEGV, cheri_xtval2_to_siginfo(xtval2),
+	do_trap_error(regs, SIGSEGV, cheri_supervisor_cause_to_siginfo(scause),
 		      regs->badaddr, "CHERI exception");
 }
 
 asmlinkage __visible __trap_section
 void do_trap_cheri(struct pt_regs *regs)
 {
-	/* Save before we enable interrupts. */
-	unsigned long xtval2 = csr_read(CSR_TVAL2);
+
+	unsigned long scause = regs->cause;
 
 	if (user_mode(regs)) {
 		irqentry_enter_from_user_mode(regs);
 		local_irq_enable();
-		__do_trap_cheri(regs, xtval2);
+		__do_trap_cheri(regs, scause);
 		local_irq_disable();
 		irqentry_exit_to_user_mode(regs);
 	} else {
 		irqentry_state_t state = irqentry_nmi_enter(regs);
-		__do_trap_cheri(regs, xtval2);
+		__do_trap_cheri(regs, scause);
 		irqentry_nmi_exit(regs, state);
 	}
 }
