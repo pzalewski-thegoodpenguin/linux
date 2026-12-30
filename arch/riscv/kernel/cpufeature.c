@@ -499,6 +499,7 @@ const struct riscv_isa_ext_data riscv_isa_ext[] = {
 	__RISCV_ISA_EXT_SUPERSET(c, RISCV_ISA_EXT_c, riscv_c_exts),
 	__RISCV_ISA_EXT_SUPERSET_VALIDATE(v, RISCV_ISA_EXT_v, riscv_v_exts, riscv_ext_vector_float_validate),
 	__RISCV_ISA_EXT_DATA(h, RISCV_ISA_EXT_h),
+	__RISCV_ISA_EXT_SUPERSET(y, RISCV_ISA_EXT_y, riscv_xlinuxenvcfg_exts),
 	__RISCV_ISA_EXT_SUPERSET_VALIDATE(zicbom, RISCV_ISA_EXT_ZICBOM, riscv_xlinuxenvcfg_exts, riscv_ext_zicbom_validate),
 	__RISCV_ISA_EXT_DATA_VALIDATE(zicbop, RISCV_ISA_EXT_ZICBOP, riscv_ext_zicbop_validate),
 	__RISCV_ISA_EXT_SUPERSET_VALIDATE(zicboz, RISCV_ISA_EXT_ZICBOZ, riscv_xlinuxenvcfg_exts, riscv_ext_zicboz_validate),
@@ -540,10 +541,6 @@ const struct riscv_isa_ext_data riscv_isa_ext[] = {
 	__RISCV_ISA_EXT_DATA(zbkc, RISCV_ISA_EXT_ZBKC),
 	__RISCV_ISA_EXT_DATA(zbkx, RISCV_ISA_EXT_ZBKX),
 	__RISCV_ISA_EXT_DATA(zbs, RISCV_ISA_EXT_ZBS),
-	__RISCV_ISA_EXT_SUPERSET(zcherihybrid, RISCV_ISA_EXT_ZCHERIHYBRID, riscv_xlinuxenvcfg_exts),
-	__RISCV_ISA_EXT_DATA(zcheripte, RISCV_ISA_EXT_ZCHERIPTE),
-	__RISCV_ISA_EXT_DATA(zcherilevels, RISCV_ISA_EXT_ZCHERILEVELS),
-	__RISCV_ISA_EXT_SUPERSET(zcheripurecap, RISCV_ISA_EXT_ZCHERIPURECAP, riscv_xlinuxenvcfg_exts),
 	__RISCV_ISA_EXT_BUNDLE(zk, riscv_zk_bundled_exts),
 	__RISCV_ISA_EXT_BUNDLE(zkn, riscv_zkn_bundled_exts),
 	__RISCV_ISA_EXT_DATA(zknd, RISCV_ISA_EXT_ZKND),
@@ -580,6 +577,8 @@ const struct riscv_isa_ext_data riscv_isa_ext[] = {
 	__RISCV_ISA_EXT_DATA_VALIDATE(zvksh, RISCV_ISA_EXT_ZVKSH, riscv_ext_vector_crypto_validate),
 	__RISCV_ISA_EXT_BUNDLE_VALIDATE(zvksg, riscv_zvksg_bundled_exts, riscv_ext_vector_crypto_validate),
 	__RISCV_ISA_EXT_DATA_VALIDATE(zvkt, RISCV_ISA_EXT_ZVKT, riscv_ext_vector_crypto_validate),
+	__RISCV_ISA_EXT_SUPERSET(zyhybrid, RISCV_ISA_EXT_ZYHYBRID, riscv_xlinuxenvcfg_exts),
+	__RISCV_ISA_EXT_DATA(zylg, RISCV_ISA_EXT_ZYLG),
 	__RISCV_ISA_EXT_DATA(smaia, RISCV_ISA_EXT_SMAIA),
 	__RISCV_ISA_EXT_DATA(smmpm, RISCV_ISA_EXT_SMMPM),
 	__RISCV_ISA_EXT_SUPERSET(smnpm, RISCV_ISA_EXT_SMNPM, riscv_xlinuxenvcfg_exts),
@@ -595,6 +594,7 @@ const struct riscv_isa_ext_data riscv_isa_ext[] = {
 	__RISCV_ISA_EXT_DATA(svpbmt, RISCV_ISA_EXT_SVPBMT),
 	__RISCV_ISA_EXT_DATA(svrsw60t59b, RISCV_ISA_EXT_SVRSW60T59B),
 	__RISCV_ISA_EXT_DATA(svvptc, RISCV_ISA_EXT_SVVPTC),
+	__RISCV_ISA_EXT_DATA(svycrg, RISCV_ISA_EXT_SVYCRG),
 	__RISCV_ISA_EXT_DATA(zish4add, RISCV_ISA_EXT_ZISH4ADD),
 };
 
@@ -1189,7 +1189,7 @@ void __init riscv_user_isa_enable(void)
 		pr_warn("Zicbop disabled as it is unavailable on some harts\n");
 
 #ifdef CONFIG_RISCV_CHERI
-	current->thread.envcfg |= ENVCFG_CRE;
+	current->thread.envcfg |= ENVCFG_Y;
 #endif
 }
 
