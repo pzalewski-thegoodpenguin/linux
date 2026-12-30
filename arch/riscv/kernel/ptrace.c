@@ -100,7 +100,7 @@ static int riscv_gpr_set(struct task_struct *target,
 		/*
 		 * Preserve sealed capability registers unchanged. gpr_set()
 		 * updates the full register set under ptrace and sealed
-		 * capabilities cannot be safely rebuilt using cbld.
+		 * capabilities cannot be safely rebuilt using ybld.
 		 *
 		 * For unsealed capabilities, take provenance from the old cap.
 		 * This allows for the common cases without the need to worry
@@ -109,7 +109,7 @@ static int riscv_gpr_set(struct task_struct *target,
 		if (cheri_is_sealed(old))
 			val = old;
 		else if (tag)
-			asm volatile ("cbld %0, %1, %2" : "=C" (val) : "C" (old), "C" (val));
+			asm volatile ("ybld %0, %1, %2" : "=C" (val) : "C" (old), "C" (val));
 #endif
 		ptregs[i] = val;
 	}
