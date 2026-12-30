@@ -154,9 +154,9 @@ static inline void start_thread_common(struct pt_regs *regs)
 	 */
 	memset(regs, 0, sizeof(*regs));
 	if (is_compat64_task())
-		envcfg_update_bits(current, ENVCFG_CRE, 0);
+		envcfg_update_bits(current, ENVCFG_Y, 0);
 	else
-		envcfg_update_bits(current, ENVCFG_CRE, ENVCFG_CRE);
+		envcfg_update_bits(current, ENVCFG_Y, ENVCFG_Y);
 #endif
 	regs->status = SR_PIE;
 	if (has_fpu()) {
