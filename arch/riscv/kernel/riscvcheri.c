@@ -57,7 +57,7 @@ static void __init riscv_cheri_check_root_cap(uintcap_t root_cap)
 		CHERI_PERMS_WRITE | CHERI_PERMS_EXEC | CHERI_PERMS_ROOTCAP;
 
 	if (!has_cheri_levels)
-		cheri_unsupported_perms |= ZCHERILEVELS_PERMS;
+		cheri_unsupported_perms |= ZYLG_PERMS;
 	allperms &= ~cheri_unsupported_perms;
 
 	cheri_perms_t perms = cheri_perms_get(root_cap);
@@ -164,13 +164,13 @@ bool
 __riscv_cheri_is_capmode(void * __capability cap)
 {
 	unsigned long v;
-	asm volatile("gcmode %0, %1" : "=r"(v) : "C"(cap));
+	asm volatile("ymoder %0, %1" : "=r"(v) : "C"(cap));
 	return !v;
 }
 
 void * __capability riscv_cheri_set_capmode(void * __capability cap)
 {
-	__asm__ volatile ("scmode %0, %0, %1"
+	__asm__ volatile ("ymodew %0, %0, %1"
 			  : "=C" (cap) : "r" (0), "0" (cap));
 
 	return cap;
@@ -178,7 +178,7 @@ void * __capability riscv_cheri_set_capmode(void * __capability cap)
 
 void * __capability riscv_cheri_clear_capmode(void * __capability cap)
 {
-	__asm__ volatile ("scmode %0, %0, %1"
+	__asm__ volatile ("ymodew %0, %0, %1"
 			  : "=C" (cap) : "r" (1), "0" (cap));
 
 	return cap;
