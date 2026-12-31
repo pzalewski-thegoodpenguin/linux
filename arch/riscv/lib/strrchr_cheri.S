@@ -36,10 +36,10 @@
 .if \haslimit
 	beq		a0, \limit, 102f
 .endif
-	lbu		t5, (CREG(a0))
-	CINSN(addi)	CREG(a0), CREG(a0), 1
+	lbu		t5, (a0)
+	CINSN(addi)	a0, a0, 1
 	bne		t5, BYTEREG, 101f
-	CINSN(addi)	CREG(t0), CREG(a0), -1
+	CINSN(addi)	t0, a0, -1
 101:
 	bnez		t5, 100b
 	j		.Ldone
@@ -73,7 +73,7 @@
 .if \haslimit
 	beq		a0, \limit, 102f
 .endif
-	REG_L		t3, (CREG(a0))
+	REG_L		t3, (a0)
 	orc.b		t4, t3
 
 	/*
@@ -81,7 +81,7 @@
 	 */
 	bne		t4, t6, .Lpost_loop
 	xor		t3, t3, t5
-	CINSN(addi)	CREG(a0), CREG(a0), SZREG
+	CINSN(addi)	a0, a0, SZREG
 	orc.b		t3, t3
 	beq		t3, t6, 100b
 
@@ -95,7 +95,7 @@
 	countz		t3, t3
 	srli		t3, t3, 3
 	not		t3, t3		/* ~t3 = -t3 - 1 */
-	add		CREG(t0), CREG(a0), t3
+	CINSN(add)	t0, a0, t3
 	j		100b
 
 102:
@@ -134,8 +134,8 @@ SYM_FUNC_START(strrchr)
 
 	/* Calculate end address for word sized loop. */
 #ifdef CONFIG_CHERI_KERNEL
-	gcbase		t3, CREG(a0)
-	gclen		t1, CREG(a0)
+	ybaser		t3, a0
+	ylenr		t1, a0
 	add		t1, t1, t3
 	bltu		t1, a0, .Lpost_loop
 	andi		t1, t1, -SZREG
@@ -154,7 +154,7 @@ SYM_FUNC_START(strrchr)
 	byte_loop	0, nolimit
 
 .Ldone:
-	mv		CREG(a0), CREG(t0)
+	CINSN(mv)	a0, t0
 	ret
 
 SYM_FUNC_END(strrchr)
