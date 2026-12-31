@@ -91,8 +91,8 @@
 .if \haslimit
 	beq		a0, \limit, 102f
 .endif
-	lbu		t5, (CREG(a0))
-	CINSN(addi)	CREG(a0), CREG(a0), 1
+	lbu		t5, (a0)
+	CINSN(addi)	a0, a0, 1
 #ifdef BYTEREG
 	beq		t5, BYTEREG, .Lfound
 #endif
@@ -129,8 +129,8 @@
 .if \haslimit
 	beq		a0, \limit, 102f
 .endif
-	REG_L		t3, (CREG(a0))
-	CINSN(addi)	CREG(a0), CREG(a0), SZREG
+	REG_L		t3, (a0)
+	CINSN(addi)	a0, a0, SZREG
 	orc.b		t4, t3
 #ifdef BYTEREG
 	xor		t3, t3, t5
@@ -141,7 +141,7 @@
 
 101:
 	/* Process found bytes. */
-	CINSN(addi)	CREG(a0), CREG(a0), -(SZREG-1)
+	CINSN(addi)	a0, a0, -(SZREG-1)
 	not		t4, t4
 	countz		t4 t4
 #ifdef BYTEREG
@@ -152,7 +152,7 @@
 #else
 	srli		t4, t4, 3
 #endif
-	add		CREG(a0), CREG(a0), t4
+	CINSN(add)	a0, a0, t4
 #ifdef BYTEREG
 	beq		t5, t3, .Lfound
 #endif
@@ -207,8 +207,8 @@ SYM_FUNC_START(FUNCNAME)
 
 	/* Calculate end address for word sized loop. */
 #ifdef CONFIG_CHERI_KERNEL
-	gcbase		t3, CREG(a0)
-	gclen		t1, CREG(a0)
+	ybaser		t3, a0
+	ylenr		t1, a0
 	add		t1, t1, t3
 	bltu		t1, a0, .Lpost_loop
 #ifdef LIMITREG
