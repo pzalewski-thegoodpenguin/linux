@@ -47,10 +47,10 @@
  */
 .macro limit target tmp1 tmp2 tmp3 tmp4
 #ifdef CONFIG_CHERI_KERNEL
-	gcbase		\tmp1, ca0
-	gclen		\tmp3, ca0
-	gcbase		\tmp2, ca1
-	gclen		\tmp4, ca1
+	ybaser		\tmp1, a0
+	ylenr		\tmp3, a0
+	ybaser		\tmp2, a1
+	ylenr		\tmp4, a1
 	add		\tmp1, \tmp1, \tmp3
 	add		\tmp2, \tmp2, \tmp4
 	bltu		\tmp1, a0, .Lpost_loop
@@ -84,11 +84,11 @@
 .if \haslimit
 	beq		a0, \limit, 101f
 .endif
-	lbu		t5, (CREG(a0))
-	lbu		t6, (CREG(a1))
+	lbu		t5, (a0)
+	lbu		t6, (a1)
 	beqz		t5, .Ldo_cmp
-	CINSN(addi)	CREG(a0), CREG(a0), 1
-	CINSN(addi)	CREG(a1), CREG(a1), 1
+	CINSN(addi)	a0, a0, 1
+	CINSN(addi)	a1, a1, 1
 	beq		t5, t6, 100b
 	j		.Ldo_cmp
 101:
@@ -145,12 +145,12 @@ SYM_FUNC_START(FUNCNAME)
 #ifdef HAS_WORDLOOP_LIMIT
 	beq		a0, t1, .Lpost_loop
 #endif
-	REG_L		t5, (CREG(a0))
-	REG_L		t6, (CREG(a1))
+	REG_L		t5, (a0)
+	REG_L		t6, (a1)
 	orc.b		t4, t5
 	bne		t4, t3, .Ldo_mask
-	CINSN(addi)	CREG(a0), CREG(a0), SZREG
-	CINSN(addi)	CREG(a1), CREG(a1), SZREG
+	CINSN(addi)	a0, a0, SZREG
+	CINSN(addi)	a1, a1, SZREG
 	beq		t5, t6, .Lword_loop
 	j		.Ldo_word_cmp
 
@@ -182,8 +182,8 @@ SYM_FUNC_START(FUNCNAME)
 	beq		a1, t1, .Lunaligned_main
 .align 3
 .Lunaligned_pre_loop:
-	lbu		t6, (CREG(a1))
-	CINSN(addi)	CREG(a1), CREG(a1), 1
+	lbu		t6, (a1)
+	CINSN(addi)	a1, a1, 1
 #ifdef CONFIG_CPU_BIG_ENDIAN
 	sll		t0, t0, 8
 	or		t0, t0, t6
@@ -230,7 +230,7 @@ SYM_FUNC_START(FUNCNAME)
 	 * Load the next aligned word bail out if it contains a NUL byte.
 	 *
 	 */
-	REG_L		t5, (CREG(a0))
+	REG_L		t5, (a0)
 	orc.b		t4, t5
 	bne		t4, t3, .Lunaligned_post
 
@@ -244,7 +244,7 @@ SYM_FUNC_START(FUNCNAME)
 #else
 	srl		t6, t0, a4
 #endif
-	REG_L		t0, (CREG(a1))
+	REG_L		t0, (a1)
 	orc.b		t4, t0
 	bne		t4, t3, .Lunaligned_post
 #ifdef CONFIG_CPU_BIG_ENDIAN
@@ -255,15 +255,15 @@ SYM_FUNC_START(FUNCNAME)
 	or		t6, t6, t4
 
 	/* Now, compare the current words normally. */
-	CINSN(addi)	CREG(a0), CREG(a0), SZREG
-	CINSN(addi)	CREG(a1), CREG(a1), SZREG
+	CINSN(addi)	a0, a0, SZREG
+	CINSN(addi)	a1, a1, SZREG
 	beq		t5, t6, .Lunaligned_main_loop
 	j		.Ldo_word_cmp
 
 .Lunaligned_post:
 	srli		a3, a3, 3
 	neg		a3, a3
-	add		CREG(a1), CREG(a1), a3
+	CINSN(add)	a1, a1, a3
 	j		.Lpost_loop
 
 .Ldo_mask:
