@@ -31,7 +31,7 @@ SYM_FUNC_START(fallback_scalar_usercopy)
 	/* Enable access to user memory */
 	li	t6, SR_SUM
 	csrs 	CSR_STATUS, t6
-	mv 	CREG(t6), CREG(ra)
+	CINSN(mv)	t6, ra
 
 #ifdef CONFIG_RISCV_CHERI_DEBUG_USER_COPY
 	call	__cheri_check_tags
@@ -39,7 +39,7 @@ SYM_FUNC_START(fallback_scalar_usercopy)
 	call	__asm_copy_to_user_sum_enabled
 
 	/* Disable access to user memory */
-	mv 	CREG(ra), CREG(t6)
+	CINSN(mv)	ra, t6
 	li 	t6, SR_SUM
 	csrc 	CSR_STATUS, t6
 	ret
@@ -97,10 +97,10 @@ SYM_FUNC_START(fallback_scalar_usercopy_sum_enabled)
 	beq	a0, t1, .Lskip_align_dst
 1:
 	/* a5 - one byte for copying data */
-	fixup lb      a5, 0(CREG(a1)), 10f
-	CINSN(addi)	CREG(a1), CREG(a1), 1	/* src */
-	fixup sb      a5, 0(CREG(a0)), 10f
-	CINSN(addi)	CREG(a0), CREG(a0), 1	/* dst */
+	fixup lb      a5, 0(a1), 10f
+	CINSN(addi)	a1, a1, 1	/* src */
+	fixup sb      a5, 0(a0), 10f
+	CINSN(addi)	a0, a0, 1	/* dst */
 	bltu	a0, t1, 1b	/* t1 - start of aligned dst */
 
 .Lskip_align_dst:
@@ -124,24 +124,24 @@ SYM_FUNC_START(fallback_scalar_usercopy_sum_enabled)
 	 */
 	addi	t0, t0, -(8*SZREG) /* not to over run */
 2:
-	fixup REG_L   a4,        0(CREG(a1)), 10f
-	fixup REG_L   a5,    SZREG(CREG(a1)), 10f
-	fixup REG_L   a6,  2*SZREG(CREG(a1)), 10f
-	fixup REG_L   a7,  3*SZREG(CREG(a1)), 10f
-	fixup REG_L   t1,  4*SZREG(CREG(a1)), 10f
-	fixup REG_L   t2,  5*SZREG(CREG(a1)), 10f
-	fixup REG_L   t3,  6*SZREG(CREG(a1)), 10f
-	fixup REG_L   t4,  7*SZREG(CREG(a1)), 10f
-	fixup REG_S   a4,        0(CREG(a0)), 10f
-	fixup REG_S   a5,    SZREG(CREG(a0)), 10f
-	fixup REG_S   a6,  2*SZREG(CREG(a0)), 10f
-	fixup REG_S   a7,  3*SZREG(CREG(a0)), 10f
-	fixup REG_S   t1,  4*SZREG(CREG(a0)), 10f
-	fixup REG_S   t2,  5*SZREG(CREG(a0)), 10f
-	fixup REG_S   t3,  6*SZREG(CREG(a0)), 10f
-	fixup REG_S   t4,  7*SZREG(CREG(a0)), 10f
-	CINSN(addi)	CREG(a0), CREG(a0), 8*SZREG
-	CINSN(addi)	CREG(a1), CREG(a1), 8*SZREG
+	fixup REG_L   a4,        0(a1), 10f
+	fixup REG_L   a5,    SZREG(a1), 10f
+	fixup REG_L   a6,  2*SZREG(a1), 10f
+	fixup REG_L   a7,  3*SZREG(a1), 10f
+	fixup REG_L   t1,  4*SZREG(a1), 10f
+	fixup REG_L   t2,  5*SZREG(a1), 10f
+	fixup REG_L   t3,  6*SZREG(a1), 10f
+	fixup REG_L   t4,  7*SZREG(a1), 10f
+	fixup REG_S   a4,        0(a0), 10f
+	fixup REG_S   a5,    SZREG(a0), 10f
+	fixup REG_S   a6,  2*SZREG(a0), 10f
+	fixup REG_S   a7,  3*SZREG(a0), 10f
+	fixup REG_S   t1,  4*SZREG(a0), 10f
+	fixup REG_S   t2,  5*SZREG(a0), 10f
+	fixup REG_S   t3,  6*SZREG(a0), 10f
+	fixup REG_S   t4,  7*SZREG(a0), 10f
+	CINSN(addi)	a0, a0, 8*SZREG
+	CINSN(addi)	a1, a1, 8*SZREG
 	bleu	a0, t0, 2b
 
 	addi	t0, t0, 8*SZREG /* revert to original value */
@@ -182,7 +182,7 @@ SYM_FUNC_START(fallback_scalar_usercopy_sum_enabled)
 	sub	t4, a5, t3
 
 	/* Load the first word to combine with second word */
-	fixup REG_L   a5, 0(CREG(a1)), 10f
+	fixup REG_L   a5, 0(a1), 10f
 
 3:
 	/* Main shifting copy
@@ -194,16 +194,16 @@ SYM_FUNC_START(fallback_scalar_usercopy_sum_enabled)
 
 	/* At least one iteration will be executed */
 	srl	a4, a5, t3
-	fixup REG_L   a5, SZREG(CREG(a1)), 10f
-	CINSN(addi)	CREG(a1), CREG(a1), SZREG
+	fixup REG_L   a5, SZREG(a1), 10f
+	CINSN(addi)	a1, a1, SZREG
 	sll	a2, a5, t4
 	or	a2, a2, a4
-	fixup REG_S   a2, 0(CREG(a0)), 10f
-	CINSN(addi)	CREG(a0), CREG(a0), SZREG
+	fixup REG_S   a2, 0(a0), 10f
+	CINSN(addi)	a0, a0, SZREG
 	bltu	a0, t1, 3b
 
 	/* Revert src to original unaligned value  */
-	add	CREG(a1), CREG(a1), a3
+	CINSN(add)	a1, a1, a3
 
 .Lbyte_copy_tail:
 	/*
@@ -215,10 +215,10 @@ SYM_FUNC_START(fallback_scalar_usercopy_sum_enabled)
 	 */
 	bgeu	a0, t0, .Lout_copy_user  /* check if end of copy */
 4:
-	fixup lb      a5, 0(CREG(a1)), 10f
-	CINSN(addi)	CREG(a1), CREG(a1), 1	/* src */
-	fixup sb      a5, 0(CREG(a0)), 10f
-	CINSN(addi)	CREG(a0), CREG(a0), 1	/* dst */
+	fixup lb      a5, 0(a1), 10f
+	CINSN(addi)	a1, a1, 1	/* src */
+	fixup sb      a5, 0(a0), 10f
+	CINSN(addi)	a0, a0, 1	/* dst */
 	bltu	a0, t0, 4b	/* t0 - end of dst */
 
 .Lout_copy_user:
@@ -253,10 +253,10 @@ SYM_FUNC_START(__asm_copy_to_user_with_captags)
 
 	/* Copy one byte if there is something left. */
 	bgeu a0, t0, .Lcap_copy_out
-	fixup lb t2, 0(ca1), .Lcap_copy_out
-	fixup sb t2, 0(ca0), .Lcap_copy_out
-	caddi ca0, ca0, 1
-	caddi ca1, ca1, 1
+	fixup lb t2, 0(a1), .Lcap_copy_out
+	fixup sb t2, 0(a0), .Lcap_copy_out
+	yaddi a0, a0, 1
+	yaddi a1, a1, 1
 	j .Lcap_pre_loop
 
 .Lcap_copy_loop:
@@ -265,19 +265,19 @@ SYM_FUNC_START(__asm_copy_to_user_with_captags)
 	 * In case of and exception retry with byte copies.
 	 */
 	bgeu a0, t3, .Lcap_post_loop
-	fixup lc ct2, 0(ca1), .Lcap_post_loop
-	fixup sc ct2, 0(ca0), .Lcap_post_loop
-	caddi ca0, ca0, CSZREG
-	caddi ca1, ca1, CSZREG
+	fixup ly t2, 0(a1), .Lcap_post_loop
+	fixup sy t2, 0(a0), .Lcap_post_loop
+	yaddi a0, a0, CSZREG
+	yaddi a1, a1, CSZREG
 	j .Lcap_copy_loop
 
 .Lcap_post_loop:
 	/* Copy one byte if there is something left. */
 	bgeu a0, t0, .Lcap_copy_out
-	fixup lb t2, 0(ca1), .Lcap_copy_out
-	fixup sb t2, 0(ca0), .Lcap_copy_out
-	caddi ca0, ca0, 1
-	caddi ca1, ca1, 1
+	fixup lb t2, 0(a1), .Lcap_copy_out
+	fixup sb t2, 0(a0), .Lcap_copy_out
+	yaddi a0, a0, 1
+	yaddi a1, a1, 1
 	j .Lcap_post_loop
 
 .Lcap_copy_out:
@@ -314,8 +314,8 @@ SYM_FUNC_START(__clear_user)
 	bgeu t0, t1, 2f
 	bltu a0, t0, 4f
 1:
-	fixup REG_S, zero, (CREG(a0)), 11f
-	CINSN(addi) CREG(a0), CREG(a0), SZREG
+	fixup REG_S, zero, (a0), 11f
+	CINSN(addi) a0, a0, SZREG
 	bltu a0, t1, 1b
 2:
 	bltu a0, a3, 5f
@@ -326,13 +326,13 @@ SYM_FUNC_START(__clear_user)
 	li a0, 0
 	ret
 4: /* Edge case: unalignment */
-	fixup sb, zero, (CREG(a0)), 11f
-	CINSN(addi) CREG(a0), CREG(a0), 1
+	fixup sb, zero, (a0), 11f
+	CINSN(addi) a0, a0, 1
 	bltu a0, t0, 4b
 	j 1b
 5: /* Edge case: remainder */
-	fixup sb, zero, (CREG(a0)), 11f
-	CINSN(addi) CREG(a0), CREG(a0), 1
+	fixup sb, zero, (a0), 11f
+	CINSN(addi) a0, a0, 1
 	bltu a0, a3, 5b
 	j 3b
 
