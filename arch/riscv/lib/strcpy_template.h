@@ -64,9 +64,9 @@
  * zero the byte at the current address may still be accessible.
  */
 .macro capsize target cap tmp
-	gcbase		\target, c\cap
-	gclen		\tmp, c\cap
-	add		\target, \target, \tmp
+	ybaser		\target, \cap
+	ylenr		\tmp, \cap
+	yadd		\target, \target, \tmp
 	bltu		\target, \cap, .Lpost_loop
 	sub		\target, \target, \cap
 .endm
@@ -107,13 +107,13 @@
 .if \haslimit
 	beq		t0, \limit, 101f
 .endif
-	lbu		t6, (CREG(a1))
-	CINSN(addi)	CREG(t0), CREG(t0), 1
-	CINSN(addi)	CREG(a1), CREG(a1), 1
-	sb		t6, -1(CREG(t0))
+	lbu		t6, (a1)
+	CINSN(addi)	t0, t0, 1
+	CINSN(addi)	a1, a1, 1
+	sb		t6, -1(t0)
 	bnez		t6, 100b
 #ifdef RETEND
-	CINSN(addi)	CREG(t0), CREG(t0), -1
+	CINSN(addi)	t0, t0, -1
 #endif
 	j		.Ldone
 101:
@@ -127,19 +127,19 @@ SYM_FUNC_START(FUNCNAME)
 	 * Use t0 for the destination pointer. We must return the
 	 * original value of a0 when done.
 	 */
-	mv		CREG(t0), CREG(a0)
+	CINSN(mv)		t0, a0
 
 #if defined(ZEROPAD)
 	/*
 	 * We will call memset and thus must save the origin return
 	 * address. If RETEND is not defined we must also save the
-	 * original value of ca0 because we need that as the return value.
+	 * original value of a0 because we need that as the return value.
 	 */
-	CINSN(addi)	CREG(sp), CREG(sp), -2*CSZREG
+	CINSN(addi)	sp, sp, -2*CSZREG
 #ifndef RETEND
-	CREG_S		CREG(a0), (CREG(sp))
+	CREG_S		a0, (sp)
 #endif
-	CREG_S		CREG(ra), CSZREG(CREG(sp))
+	CREG_S		ra, CSZREG(sp)
 #endif
 
 #ifdef LIMITREG
@@ -189,12 +189,12 @@ SYM_FUNC_START(FUNCNAME)
 #ifdef HAS_WORDLOOP_LIMIT
 	beq		t0, t1, .Lpost_loop
 #endif
-	REG_L		t6, (CREG(a1))
+	REG_L		t6, (a1)
 	orc.b		t4, t6
 	bne		t4, t3, .Ldo_partial
-	REG_S		t6, (CREG(t0))
-	CINSN(addi)	CREG(t0), CREG(t0), SZREG
-	CINSN(addi)	CREG(a1), CREG(a1), SZREG
+	REG_S		t6, (t0)
+	CINSN(addi)	t0, t0, SZREG
+	CINSN(addi)	a1, a1, SZREG
 	j		.Lword_loop
 
 .Lunaligned:
@@ -225,8 +225,8 @@ SYM_FUNC_START(FUNCNAME)
 	beq		a1, t1, .Lunaligned_main
 .align 3
 .Lunaligned_pre_loop:
-	lbu		t6, (CREG(a1))
-	CINSN(addi)	CREG(a1), CREG(a1), 1
+	lbu		t6, (a1)
+	CINSN(addi)	a1, a1, 1
 #ifdef CONFIG_CPU_BIG_ENDIAN
 	sll		t5, t5, 8
 	or		t5, t5, t6
@@ -279,7 +279,7 @@ SYM_FUNC_START(FUNCNAME)
 #else
 	srl		t6, t5, a4
 #endif
-	REG_L		t5, (CREG(a1))
+	REG_L		t5, (a1)
 	orc.b		t4, t5
 	bne		t4, t3, .Lunaligned_post
 #ifdef CONFIG_CPU_BIG_ENDIAN
@@ -290,15 +290,15 @@ SYM_FUNC_START(FUNCNAME)
 	or		t6, t6, t4
 
 	/* Now, store the word in t6. It cannot contain NUL bytes. */
-	REG_S		t6, (CREG(t0))
-	CINSN(addi)	CREG(t0), CREG(t0), SZREG
-	CINSN(addi)	CREG(a1), CREG(a1), SZREG
+	REG_S		t6, (t0)
+	CINSN(addi)	t0, t0, SZREG
+	CINSN(addi)	a1, a1, SZREG
 	j		.Lunaligned_main_loop
 
 .Lunaligned_post:
 	srli		a3, a3, 3
 	neg		a3, a3
-	add		CREG(a1), CREG(a1), a3
+	CINSN(add)	a1, a1, a3
 	j		.Lpost_loop
 
 .Ldo_partial:
@@ -311,14 +311,14 @@ SYM_FUNC_START(FUNCNAME)
 	rev8		t6, t6
 #endif
 	zext.b		t5, t6
-	sb		t5, (CREG(t0))
+	sb		t5, (t0)
 	beqz		t5, .Ldone
 .align 3
 .Lpartial_loop:
 	srli		t6, t6, 8
-	CINSN(addi)	CREG(t0), CREG(t0), 1
+	CINSN(addi)	t0, t0, 1
 	zext.b		t5, t6
-	sb		t5, (CREG(t0))
+	sb		t5, (t0)
 	bnez		t5, .Lpartial_loop
 	j		.Ldone
 
@@ -333,7 +333,7 @@ SYM_FUNC_START(FUNCNAME)
 
 .Ldone:
 #if defined(ZEROPAD) || defined(RETEND)
-	mv		CREG(a0), CREG(t0)
+	CINSN(mv)	a0, t0
 #endif
 
 #if defined(ZEROPAD)
@@ -355,11 +355,11 @@ SYM_FUNC_START(FUNCNAME)
 	 * by memset. For the RETEND version, the return value of
 	 * memset is the correct return value of this function, too.
 	 */
-	CREG_L		CREG(ra), CSZREG(CREG(sp))
+	CREG_L		ra, CSZREG(sp)
 #ifndef RETEND
-	CREG_L		CREG(a0), (CREG(sp))
+	CREG_L		a0, (sp)
 #endif
-	CINSN(addi)	CREG(sp), CREG(sp), 2*CSZREG
+	CINSN(addi)	sp, sp, 2*CSZREG
 #endif
 	ret
 
